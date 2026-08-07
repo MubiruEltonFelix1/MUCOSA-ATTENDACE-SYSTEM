@@ -11,6 +11,7 @@ export interface ReceiptEmailOptions {
     amount: number;
     paymentMethod: PaymentMethod;
     paymentDate: string; // formatted
+    currency: string;
   };
 }
 
@@ -31,7 +32,8 @@ function esc(value: string): string {
 
 export function renderReceiptEmailHtml(opts: ReceiptEmailOptions): string {
   const { associationName, logoUrl, signature, receipt } = opts;
-  const amount = new Intl.NumberFormat("en", { minimumFractionDigits: 2 }).format(receipt.amount);
+  const code = (receipt.currency ?? "").trim().toUpperCase();
+  const amount = `${code ? `${code} ` : ""}${new Intl.NumberFormat("en", { minimumFractionDigits: 2 }).format(receipt.amount)}`;
 
   const logo = logoUrl
     ? `<img src="${esc(logoUrl)}" alt="" width="44" height="44" style="border-radius:10px;display:block;" />`

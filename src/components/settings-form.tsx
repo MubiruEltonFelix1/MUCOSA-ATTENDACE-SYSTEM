@@ -1,10 +1,9 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ImagePlus, Loader2, Save, Trash2 } from "lucide-react";
+import { Loader2, Save } from "lucide-react";
 import { toast } from "sonner";
-import { createClient } from "@/lib/supabase/client";
 import type { AppSettings } from "@/lib/types";
 import { updateSettings } from "@/app/(dashboard)/settings/actions";
 import { Button } from "@/components/ui/button";
@@ -12,13 +11,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { ImageUploadField } from "@/components/image-upload-field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-
-const MAX_LOGO_BYTES = 2 * 1024 * 1024;
 
 export function SettingsForm({ settings }: { settings: AppSettings }) {
   const router = useRouter();
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [associationName, setAssociationName] = useState(settings.association_name);
   const [membershipFee, setMembershipFee] = useState(String(settings.membership_fee || ""));
@@ -26,44 +23,12 @@ export function SettingsForm({ settings }: { settings: AppSettings }) {
   const [cardTemplate, setCardTemplate] = useState<"modern" | "classic">(settings.card_template);
   const [accentColor, setAccentColor] = useState(settings.accent_color);
   const [logoUrl, setLogoUrl] = useState<string | null>(settings.logo_url);
+  const [signatureUrl, setSignatureUrl] = useState<string | null>(settings.signature_url);
+  const [signatoryName, setSignatoryName] = useState(settings.signatory_name ?? "");
+  const [signatoryTitle, setSignatoryTitle] = useState(settings.signatory_title);
+  const [currency, setCurrency] = useState(settings.currency);
 
-  const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
-
-  async function handleLogoChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    if (!file.type.startsWith("image/")) {
-      toast.error("Please choose an image file (PNG, JPG or SVG).");
-      return;
-    }
-    if (file.size > MAX_LOGO_BYTES) {
-      toast.error("Logo must be smaller than 2 MB.");
-      return;
-    }
-
-    setUploading(true);
-    try {
-      const supabase = createClient();
-      const ext = file.name.split(".").pop()?.toLowerCase() ?? "png";
-      const path = `logo-${Date.now()}.${ext}`;
-      const { error } = await supabase.storage.from("logos").upload(path, file, {
-        cacheControl: "3600",
-        upsert: false,
-      });
-      if (error) throw new Error(error.message);
-
-      const { data } = supabase.storage.from("logos").getPublicUrl(path);
-      setLogoUrl(data.publicUrl);
-      toast.success("Logo uploaded");
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to upload the logo.");
-    } finally {
-      setUploading(false);
-      if (fileInputRef.current) fileInputRef.current.value = "";
-    }
-  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -76,6 +41,10 @@ export function SettingsForm({ settings }: { settings: AppSettings }) {
         card_template: cardTemplate,
         accent_color: accentColor,
         logo_url: logoUrl,
+        signature_url: signatureUrl,
+        signatory_name: signatoryName.trim() || null,
+        signatory_title: signatoryTitle.trim() || "President",
+        currency: currency.trim().toUpperCase() || "UGX",
       });
       if (!result.ok) {
         toast.error(result.error ?? "Failed to save settings.");
@@ -96,7 +65,7 @@ export function SettingsForm({ settings }: { settings: AppSettings }) {
         <CardHeader>
           <CardTitle className="text-base">Association</CardTitle>
           <CardDescription>
-            These details appear on the membership card and in emails.
+            These details appear on the membership card, receipts and in emails.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
@@ -110,62 +79,51 @@ export function SettingsForm({ settings }: { settings: AppSettings }) {
             />
           </div>
 
-          <div className="space-y-2">
-            <Label>Association logo</Label>
-            <div className="flex items-center gap-4">
-              {logoUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={logoUrl}
-                  alt="Association logo"
-                  className="size-16 rounded-xl border border-border bg-white object-contain p-1.5"
-                />
-              ) : (
-                <div className="flex size-16 items-center justify-center rounded-xl border border-dashed text-muted-foreground">
-                  <ImagePlus className="size-5" />
-                </div>
-              )}
-              <div className="flex flex-col gap-2">
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={handleLogoChange}
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={uploading}
-                  onClick={() => fileInputRef.current?.click()}
-                >
-                  {uploading ? (
-                    <>
-                      <Loader2 className="size-4 animate-spin" /> Uploading…
-                    </>
-                  ) : (
-                    <>
-                      <ImagePlus className="size-4" /> {logoUrl ? "Replace logo" : "Upload logo"}
-                    </>
-                  )}
-                </Button>
-                {logoUrl && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="text-muted-foreground hover:text-destructive"
-                    onClick={() => setLogoUrl(null)}
-                  >
-                    <Trash2 className="size-4" /> Remove logo
-                  </Button>
-                )}
-              </div>
+          <ImageUploadField
+            label="Association logo"
+            value={logoUrl}
+            onChange={setLogoUrl}
+            prefix="logo"
+            hint="PNG, JPG or SVG, up to 2 MB. A square image works best."
+          />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Receipts & signature</CardTitle>
+          <CardDescription>
+            The authorised signature appears on every issued receipt.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-5">
+          <ImageUploadField
+            label="President's signature"
+            value={signatureUrl}
+            onChange={setSignatureUrl}
+            prefix="signature"
+            hint="PNG with a transparent background works best. If left empty, the receipt shows a blank signature line."
+          />
+
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="signatory_name">Signatory name</Label>
+              <Input
+                id="signatory_name"
+                placeholder="e.g. Dr. Jane Smith"
+                value={signatoryName}
+                onChange={(e) => setSignatoryName(e.target.value)}
+              />
             </div>
-            <p className="text-xs text-muted-foreground">
-              PNG, JPG or SVG, up to 2 MB. A square image works best.
-            </p>
+            <div className="space-y-2">
+              <Label htmlFor="signatory_title">Signatory title</Label>
+              <Input
+                id="signatory_title"
+                placeholder="e.g. President"
+                value={signatoryTitle}
+                onChange={(e) => setSignatoryTitle(e.target.value)}
+              />
+            </div>
           </div>
         </CardContent>
       </Card>
@@ -178,17 +136,33 @@ export function SettingsForm({ settings }: { settings: AppSettings }) {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
-          <div className="space-y-2">
-            <Label htmlFor="membership_fee">Membership fee (display only)</Label>
-            <Input
-              id="membership_fee"
-              type="number"
-              min="0"
-              step="0.01"
-              placeholder="e.g. 10000"
-              value={membershipFee}
-              onChange={(e) => setMembershipFee(e.target.value)}
-            />
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="membership_fee">Membership fee (display only)</Label>
+              <Input
+                id="membership_fee"
+                type="number"
+                min="0"
+                step="0.01"
+                placeholder="e.g. 10000"
+                value={membershipFee}
+                onChange={(e) => setMembershipFee(e.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="currency">Currency</Label>
+              <Input
+                id="currency"
+                placeholder="e.g. UGX"
+                value={currency}
+                onChange={(e) => setCurrency(e.target.value)}
+                className="font-mono text-sm uppercase"
+                maxLength={10}
+              />
+              <p className="text-xs text-muted-foreground">
+                Shown on receipts, e.g. UGX 10,000.00
+              </p>
+            </div>
           </div>
 
           <div className="grid gap-5 sm:grid-cols-2">
@@ -247,7 +221,7 @@ export function SettingsForm({ settings }: { settings: AppSettings }) {
       </Card>
 
       <div className="flex justify-end">
-        <Button type="submit" disabled={saving || uploading}>
+        <Button type="submit" disabled={saving}>
           {saving ? (
             <>
               <Loader2 className="size-4 animate-spin" /> Saving…

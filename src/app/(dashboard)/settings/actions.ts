@@ -28,6 +28,10 @@ export async function updateSettings(input: {
   card_template: "modern" | "classic";
   accent_color: string;
   logo_url: string | null;
+  signature_url: string | null;
+  signatory_name: string | null;
+  signatory_title: string;
+  currency: string;
 }): Promise<SettingsResult> {
   const supabase = await createClient();
 
@@ -44,6 +48,9 @@ export async function updateSettings(input: {
       email_signature: input.email_signature,
       card_template: input.card_template,
       accent_color: input.accent_color,
+      signatory_name: input.signatory_name,
+      signatory_title: input.signatory_title,
+      currency: input.currency,
     }
   );
   if (!parsed.ok) {
@@ -60,7 +67,11 @@ export async function updateSettings(input: {
         email_signature: parsed.data.email_signature,
         card_template: parsed.data.card_template,
         accent_color: parsed.data.accent_color,
+        signatory_name: parsed.data.signatory_name,
+        signatory_title: parsed.data.signatory_title,
+        currency: parsed.data.currency,
         logo_url: input.logo_url,
+        signature_url: input.signature_url,
         updated_at: new Date().toISOString(),
       },
       { onConflict: "id" }

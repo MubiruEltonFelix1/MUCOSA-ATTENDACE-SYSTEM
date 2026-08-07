@@ -43,6 +43,23 @@ export const settingsSchema = z.object({
   accent_color: z
     .string()
     .regex(/^#[0-9a-fA-F]{6}$/, "Accent color must be a hex color like #2563eb."),
+  signatory_name: z
+    .string()
+    .trim()
+    .max(120)
+    .transform((v) => (v === "" ? null : v))
+    .nullable(),
+  signatory_title: z
+    .string()
+    .trim()
+    .max(60)
+    .transform((v) => (v === "" ? "President" : v)),
+  currency: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .min(1, "Currency code is required.")
+    .max(10),
 });
 
 export type MemberInput = z.infer<typeof memberSchema>;

@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getSettings } from "@/lib/settings";
 import { buildCardData } from "@/lib/member-card";
 import { generateCardPng } from "@/lib/cards/generate";
-import { formatDate, formatDateTime } from "@/lib/utils";
+import { formatDate, formatDateTime, formatMoney } from "@/lib/utils";
 import { verifyUrl } from "@/lib/qr";
 import { PageHeader } from "@/components/page-header";
 import { MemberStatusBadge } from "@/components/member-status-badge";
@@ -204,7 +204,7 @@ export default async function MemberDetailPage({
                       </div>
                       <div className="flex shrink-0 items-center gap-3">
                         <span className="text-sm font-semibold tabular-nums">
-                          {new Intl.NumberFormat("en", { minimumFractionDigits: 2 }).format(Number(r.amount))}
+                          {formatMoney(Number(r.amount), settings.currency)}
                         </span>
                         <span className="text-xs text-muted-foreground">{formatDate(r.payment_date)}</span>
                         <div className="flex items-center gap-1">

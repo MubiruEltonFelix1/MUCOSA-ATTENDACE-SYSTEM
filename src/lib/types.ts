@@ -41,6 +41,10 @@ export interface AppSettings {
   email_signature: string | null;
   card_template: CardTemplate;
   accent_color: string;
+  signature_url: string | null;
+  signatory_name: string | null;
+  signatory_title: string;
+  currency: string;
   updated_at: string;
 }
 

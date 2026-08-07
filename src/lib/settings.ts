@@ -22,6 +22,10 @@ export const getSettings = cache(async (): Promise<AppSettings> => {
     email_signature: null,
     card_template: "modern",
     accent_color: "#2563eb",
+    signature_url: null,
+    signatory_name: null,
+    signatory_title: "President",
+    currency: "UGX",
     updated_at: new Date().toISOString(),
   };
 });

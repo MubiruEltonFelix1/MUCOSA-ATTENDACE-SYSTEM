@@ -3,7 +3,7 @@ import sharp from "sharp";
 import { PDFDocument } from "pdf-lib";
 import { CardView, type CardData } from "./card-view";
 import { RENDER_FONTS } from "@/lib/fonts";
-import { logoDataUri } from "@/lib/logo";
+import { imageDataUri } from "@/lib/logo";
 import { generateQrDataUri } from "@/lib/qr";
 
 export { type CardData };
@@ -20,7 +20,7 @@ export const CARD_SCALE = 2;
 export async function renderCardSvg(data: CardData): Promise<string> {
   const [qrUri, logoUri] = await Promise.all([
     generateQrDataUri(data.qrContent),
-    logoDataUri(data.logoUrl),
+    imageDataUri(data.logoUrl),
   ]);
 
   return satori(<CardView data={data} qrUri={qrUri} logoUri={logoUri} />, {

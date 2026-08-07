@@ -4,7 +4,7 @@ import { useState } from "react";
 import { FileText, Image as ImageIcon, Mail, MoreHorizontal, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import type { PaymentMethod, Receipt } from "@/lib/types";
-import { formatDate } from "@/lib/utils";
+import { formatDate, formatMoney } from "@/lib/utils";
 import { deleteReceipt, resendReceiptEmail } from "@/app/(dashboard)/receipts/actions";
 import { Button } from "@/components/ui/button";
 import {
@@ -128,7 +128,7 @@ function RowActions({ receipt }: { receipt: Receipt }) {
   );
 }
 
-export function ReceiptsTable({ receipts }: { receipts: Receipt[] }) {
+export function ReceiptsTable({ receipts, currency }: { receipts: Receipt[]; currency: string }) {
   if (receipts.length === 0) {
     return (
       <div className="flex flex-col items-center gap-2 py-16 text-center">
@@ -167,7 +167,7 @@ export function ReceiptsTable({ receipts }: { receipts: Receipt[] }) {
               </TableCell>
               <TableCell className="text-muted-foreground">{r.description}</TableCell>
               <TableCell className="text-right font-semibold tabular-nums">
-                {new Intl.NumberFormat("en", { minimumFractionDigits: 2 }).format(Number(r.amount))}
+                {formatMoney(Number(r.amount), currency)}
               </TableCell>
               <TableCell className="whitespace-nowrap text-muted-foreground">
                 {METHOD_LABELS[r.payment_method]}

@@ -38,3 +38,13 @@ export function formatDateTime(date: string | Date | null | undefined): string {
     minute: "2-digit",
   }).format(d);
 }
+
+/** Formats a money amount with a currency code, e.g. "UGX 10,000.00". */
+export function formatMoney(amount: number, currency?: string | null): string {
+  const n = new Intl.NumberFormat("en", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(amount);
+  const code = (currency ?? "").trim().toUpperCase();
+  return code ? `${code} ${n}` : n;
+}

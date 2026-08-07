@@ -3,7 +3,7 @@ import sharp from "sharp";
 import { PDFDocument } from "pdf-lib";
 import { ReceiptView, type ReceiptData } from "./receipt-view";
 import { RENDER_FONTS } from "@/lib/fonts";
-import { logoDataUri } from "@/lib/logo";
+import { imageDataUri } from "@/lib/logo";
 
 export { type ReceiptData };
 
@@ -16,8 +16,11 @@ export const RECEIPT_H = 2480;
  * so rasterization never depends on the platform's fonts.
  */
 export async function renderReceiptSvg(data: ReceiptData): Promise<string> {
-  const logoUri = await logoDataUri(data.logoUrl);
-  return satori(<ReceiptView data={data} logoUri={logoUri} />, {
+  const [logoUri, signatureUri] = await Promise.all([
+    imageDataUri(data.logoUrl),
+    data.signatureUrl ? imageDataUri(data.signatureUrl) : Promise.resolve(null),
+  ]);
+  return satori(<ReceiptView data={data} logoUri={logoUri} signatureUri={signatureUri} />, {
     width: RECEIPT_W,
     height: RECEIPT_H,
     fonts: RENDER_FONTS,

@@ -1,5 +1,6 @@
 import { Coins } from "lucide-react";
 import { getSettings } from "@/lib/settings";
+import { formatMoney } from "@/lib/utils";
 import { PageHeader } from "@/components/page-header";
 import { MemberForm } from "@/components/member-form";
 import { Card, CardContent } from "@/components/ui/card";
@@ -24,7 +25,7 @@ export default async function NewMemberPage() {
               <p className="text-sm text-muted-foreground">
                 Membership fee:{" "}
                 <span className="font-semibold text-foreground">
-                  {new Intl.NumberFormat("en").format(fee)}
+                  {formatMoney(fee, settings.currency)}
                 </span>{" "}
                 — collect the payment manually (cash, mobile money or bank
                 transfer) before saving the member.

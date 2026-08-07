@@ -19,6 +19,10 @@ export interface ReceiptData {
   paymentDate: string; // YYYY-MM-DD
   notes: string | null;
   accentColor: string;
+  signatureUrl: string | null;
+  signatoryName: string | null;
+  signatoryTitle: string;
+  currency: string;
 }
 
 const W = 1748;
@@ -38,11 +42,21 @@ function formatDate(iso: string): string {
   return new Intl.DateTimeFormat("en", { day: "numeric", month: "short", year: "numeric" }).format(d);
 }
 
-function formatAmount(amount: number): string {
-  return new Intl.NumberFormat("en", { minimumFractionDigits: 2 }).format(amount);
+function formatAmount(amount: number, currency: string): string {
+  const n = new Intl.NumberFormat("en", { minimumFractionDigits: 2 }).format(amount);
+  const code = (currency ?? "").trim().toUpperCase();
+  return code ? `${code} ${n}` : n;
 }
 
-export function ReceiptView({ data, logoUri }: { data: ReceiptData; logoUri: string | null }) {
+export function ReceiptView({
+  data,
+  logoUri,
+  signatureUri,
+}: {
+  data: ReceiptData;
+  logoUri: string | null;
+  signatureUri: string | null;
+}) {
   const accent = data.accentColor;
   const label: React.CSSProperties = {
     fontSize: 25,
@@ -216,7 +230,7 @@ export function ReceiptView({ data, logoUri }: { data: ReceiptData; logoUri: str
         >
           {data.description}
         </div>
-        <div style={{ fontSize: 36, fontWeight: 700, color: "#0f172a" }}>{formatAmount(data.amount)}</div>
+        <div style={{ fontSize: 36, fontWeight: 700, color: "#0f172a" }}>{formatAmount(data.amount, data.currency)}</div>
       </div>
 
       <div
@@ -236,7 +250,7 @@ export function ReceiptView({ data, logoUri }: { data: ReceiptData; logoUri: str
         }}
       >
         <div style={{ fontSize: 38, fontWeight: 800, color: "#0f172a" }}>TOTAL</div>
-        <div style={{ fontSize: 38, fontWeight: 800, color: accent }}>{formatAmount(data.amount)}</div>
+        <div style={{ fontSize: 38, fontWeight: 800, color: accent }}>{formatAmount(data.amount, data.currency)}</div>
       </div>
 
       {/* Payment method + date */}
@@ -262,21 +276,45 @@ export function ReceiptView({ data, logoUri }: { data: ReceiptData; logoUri: str
       )}
 
       {/* Footer */}
-      <div style={{ position: "absolute", left: 110, right: 110, bottom: 300, height: 2, background: "#e2e8f0" }} />
+      <div style={{ position: "absolute", left: 110, right: 110, bottom: 350, height: 2, background: "#e2e8f0" }} />
+
+      {signatureUri && (
+        <div
+          style={{
+            position: "absolute",
+            left: 110,
+            bottom: 250,
+            width: 240,
+            height: 90,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "flex-start",
+            overflow: "hidden",
+          }}
+        >
+          <img src={signatureUri} width={240} height={90} style={{ objectFit: "contain" }} />
+        </div>
+      )}
+
       <div style={{ position: "absolute", left: 110, bottom: 200, width: 500, height: 2, background: "#cbd5e1" }} />
       <div style={{ position: "absolute", right: 110, bottom: 200, width: 500, height: 2, background: "#cbd5e1" }} />
-      <div style={{ position: "absolute", left: 110, bottom: 140, fontSize: 24, fontWeight: 600, letterSpacing: "3px", textTransform: "uppercase", color: "#94a3b8" }}>
-        Received by
+      <div style={{ position: "absolute", left: 110, bottom: 145, fontSize: 24, fontWeight: 600, letterSpacing: "3px", textTransform: "uppercase", color: "#94a3b8" }}>
+        Authorised signature
       </div>
-      <div style={{ position: "absolute", right: 110, bottom: 140, fontSize: 24, fontWeight: 600, letterSpacing: "3px", textTransform: "uppercase", color: "#94a3b8" }}>
+      <div style={{ position: "absolute", right: 110, bottom: 145, fontSize: 24, fontWeight: 600, letterSpacing: "3px", textTransform: "uppercase", color: "#94a3b8" }}>
         Member signature
       </div>
+      {(data.signatoryName || data.signatoryTitle) && (
+        <div style={{ position: "absolute", left: 110, bottom: 95, fontSize: 26, fontWeight: 600, color: "#0f172a" }}>
+          {[data.signatoryName, data.signatoryTitle].filter(Boolean).join(" — ")}
+        </div>
+      )}
       <div
         style={{
           position: "absolute",
           left: 0,
           right: 0,
-          bottom: 60,
+          bottom: 45,
           textAlign: "center",
           fontSize: 24,
           fontWeight: 500,

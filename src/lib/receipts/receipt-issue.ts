@@ -22,6 +22,10 @@ export async function buildReceiptData(
     paymentDate: receipt.payment_date,
     notes: receipt.notes,
     accentColor: settings.accent_color,
+    signatureUrl: settings.signature_url,
+    signatoryName: settings.signatory_name,
+    signatoryTitle: settings.signatory_title,
+    currency: settings.currency,
   };
 }
 
@@ -72,6 +76,7 @@ export async function emailReceipt(
         amount: Number(receipt.amount),
         paymentMethod: receipt.payment_method,
         paymentDate: formatDate(receipt.payment_date),
+        currency: settings.currency,
       },
       receiptPng: png,
       receiptPdf: pdf,

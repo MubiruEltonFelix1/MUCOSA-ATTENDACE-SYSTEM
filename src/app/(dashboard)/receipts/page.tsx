@@ -2,6 +2,7 @@ import Link from "next/link";
 import { PlusCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { memberSearchFilter } from "@/lib/member-query";
+import { getSettings } from "@/lib/settings";
 import { PageHeader } from "@/components/page-header";
 import { MemberSearch } from "@/components/member-search";
 import { ReceiptsTable } from "@/components/receipts-table";
@@ -23,6 +24,7 @@ export default async function ReceiptsPage({
   const page = Math.max(1, parseInt(params.page ?? "1", 10) || 1);
 
   const supabase = await createClient();
+  const settings = await getSettings();
 
   let request = supabase
     .from("receipts")
@@ -68,7 +70,7 @@ export default async function ReceiptsPage({
 
       <Card>
         <CardContent className="p-0">
-          <ReceiptsTable receipts={receipts} />
+          <ReceiptsTable receipts={receipts} currency={settings.currency} />
 
           {total > PER_PAGE && (
             <div className="flex items-center justify-between gap-4 border-t border-border px-4 py-3">
