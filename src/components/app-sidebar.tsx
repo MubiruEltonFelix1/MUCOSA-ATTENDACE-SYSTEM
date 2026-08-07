@@ -9,6 +9,7 @@ import {
   LogOut,
   Menu,
   Moon,
+  Receipt,
   Settings,
   Sun,
   UserPlus,
@@ -25,6 +26,7 @@ import { BrandMark } from "@/components/brand-mark";
 const NAV_ITEMS = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/members", label: "Members", icon: Users },
+  { href: "/receipts", label: "Receipts", icon: Receipt },
   { href: "/analytics", label: "Analytics", icon: BarChart3 },
   { href: "/settings", label: "Settings", icon: Settings },
 ];

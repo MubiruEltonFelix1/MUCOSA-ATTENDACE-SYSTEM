@@ -60,6 +60,34 @@ export const setupSchema = z.object({
 
 export type SetupInput = z.infer<typeof setupSchema>;
 
+export const receiptSchema = z.object({
+  payer_name: z.string().trim().min(2, "Payer name is required.").max(120),
+  payer_email: z
+    .union([z.literal(""), z.string().trim().email("Enter a valid email address.").max(160)])
+    .transform((v) => (v === "" ? null : v)),
+  payer_phone: z
+    .string()
+    .trim()
+    .max(24)
+    .transform((v) => (v === "" ? null : v)),
+  membership_id: z
+    .string()
+    .trim()
+    .max(60)
+    .transform((v) => (v === "" ? null : v)),
+  description: z.string().trim().min(2, "Description is required.").max(200),
+  amount: z.coerce.number().min(0, "Amount cannot be negative.").max(100_000_000),
+  payment_method: z.enum(["cash", "mobile_money", "bank_transfer", "other"]),
+  payment_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Payment date must be a valid date."),
+  notes: z
+    .string()
+    .trim()
+    .max(500)
+    .transform((v) => (v === "" ? null : v)),
+});
+
+export type ReceiptInput = z.infer<typeof receiptSchema>;
+
 export function validate<T>(schema: z.ZodSchema<T>, data: unknown) {
   const result = schema.safeParse(data);
   if (!result.success) {

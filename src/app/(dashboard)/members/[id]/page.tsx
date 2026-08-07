@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { ArrowLeft, BadgeCheck, CalendarDays, CreditCard, Mail, Phone, UserRound } from "lucide-react";
+import { ArrowLeft, BadgeCheck, CalendarDays, CreditCard, Mail, Phone, ReceiptText, UserRound } from "lucide-react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { getSettings } from "@/lib/settings";
@@ -13,7 +13,7 @@ import { MemberDetailActions } from "@/components/member-detail-actions";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import type { Member } from "@/lib/types";
+import type { Member, Receipt } from "@/lib/types";
 
 export const metadata = { title: "Member details" };
 
@@ -33,7 +33,7 @@ export default async function MemberDetailPage({
   const member = (memberData as Member | null) ?? null;
   if (!member) notFound();
 
-  const [settings, emailHistoryRes] = await Promise.all([
+  const [settings, emailHistoryRes, receiptsRes] = await Promise.all([
     getSettings(),
     supabase
       .from("email_history")
@@ -41,6 +41,12 @@ export default async function MemberDetailPage({
       .eq("member_id", id)
       .order("sent_at", { ascending: false })
       .limit(5),
+    supabase
+      .from("receipts")
+      .select("*")
+      .eq("member_id", id)
+      .order("created_at", { ascending: false })
+      .limit(10),
   ]);
 
   const emailHistory = (emailHistoryRes.data ?? []) as {
@@ -49,6 +55,8 @@ export default async function MemberDetailPage({
     status: "sent" | "failed";
     error: string | null;
   }[];
+
+  const receipts = (receiptsRes.data ?? []) as Receipt[];
 
   // Render the card once, server-side, for the preview image.
   let cardPreview: string | null = null;
@@ -176,7 +184,59 @@ export default async function MemberDetailPage({
             </CardContent>
           </Card>
 
+          <Card>
+            <CardHeader className="flex-row items-center justify-between space-y-0">
+              <CardTitle className="text-base">Receipts</CardTitle>
+              <Button asChild variant="ghost" size="sm" className="text-muted-foreground">
+                <Link href={`/receipts/new?member=${member.id}`}>
+                  <ReceiptText className="size-4" /> Issue receipt
+                </Link>
+              </Button>
+            </CardHeader>
+            <CardContent>
+              {receipts.length > 0 ? (
+                <div className="divide-y divide-border">
+                  {receipts.map((r) => (
+                    <div key={r.id} className="flex items-center justify-between gap-3 py-2.5">
+                      <div className="min-w-0">
+                        <p className="font-mono text-xs font-semibold">{r.receipt_number}</p>
+                        <p className="truncate text-xs text-muted-foreground">{r.description}</p>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-3">
+                        <span className="text-sm font-semibold tabular-nums">
+                          {new Intl.NumberFormat("en", { minimumFractionDigits: 2 }).format(Number(r.amount))}
+                        </span>
+                        <span className="text-xs text-muted-foreground">{formatDate(r.payment_date)}</span>
+                        <div className="flex items-center gap-1">
+                          <Button asChild variant="ghost" size="sm" className="size-8 p-0">
+                            <a href={`/api/receipts/${r.id}/file?format=pdf`} aria-label={`Download ${r.receipt_number} PDF`}>
+                              <span className="text-xs font-medium">PDF</span>
+                            </a>
+                          </Button>
+                          <Button asChild variant="ghost" size="sm" className="size-8 p-0">
+                            <a href={`/api/receipts/${r.id}/file?format=png`} aria-label={`Download ${r.receipt_number} PNG`}>
+                              <span className="text-xs font-medium">PNG</span>
+                            </a>
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  No receipts issued for this member yet.
+                </p>
+              )}
+            </CardContent>
+          </Card>
+
           <div className="flex flex-wrap gap-2">
+            <Button asChild variant="outline">
+              <Link href={`/receipts/new?member=${member.id}`}>
+                <ReceiptText className="size-4" /> Issue receipt
+              </Link>
+            </Button>
             <MemberDetailActions member={member} />
           </div>
         </div>

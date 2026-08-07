@@ -52,6 +52,24 @@ export interface MembershipStats {
   emails_sent: number;
 }
 
+export type PaymentMethod = "cash" | "mobile_money" | "bank_transfer" | "other";
+
+export interface Receipt {
+  id: string;
+  receipt_number: string;
+  member_id: string | null;
+  payer_name: string;
+  payer_email: string | null;
+  payer_phone: string | null;
+  description: string;
+  amount: number;
+  payment_method: PaymentMethod;
+  payment_date: string; // YYYY-MM-DD
+  notes: string | null;
+  emailed_at: string | null;
+  created_at: string;
+}
+
 export interface MonthlyPoint {
   month: string; // YYYY-MM
   count: number;

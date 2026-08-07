@@ -2,11 +2,8 @@ import satori from "satori";
 import sharp from "sharp";
 import { PDFDocument } from "pdf-lib";
 import { CardView, type CardData } from "./card-view";
-import {
-  FONT_REGULAR_B64,
-  FONT_SEMIBOLD_B64,
-  FONT_EXTRABOLD_B64,
-} from "./font-data";
+import { RENDER_FONTS } from "@/lib/fonts";
+import { logoDataUri } from "@/lib/logo";
 import { generateQrDataUri } from "@/lib/qr";
 
 export { type CardData };
@@ -15,36 +12,6 @@ export const CARD_W = 1050;
 export const CARD_H = 660;
 /** Render scale for crisp downloads (satori renders at CARD_W * SCALE). */
 export const CARD_SCALE = 2;
-
-const FONTS: Parameters<typeof satori>[1]["fonts"] = [
-  { name: "InterCard", data: Buffer.from(FONT_REGULAR_B64, "base64"), weight: 400 as const, style: "normal" as const },
-  { name: "InterCard", data: Buffer.from(FONT_SEMIBOLD_B64, "base64"), weight: 600 as const, style: "normal" as const },
-  { name: "InterCard", data: Buffer.from(FONT_EXTRABOLD_B64, "base64"), weight: 800 as const, style: "normal" as const },
-];
-
-/** In-process logo cache so repeated card renders never re-fetch the logo. */
-const LOGO_TTL_MS = 5 * 60 * 1000;
-const LOGO_FETCH_TIMEOUT_MS = 2500;
-const logoCache = new Map<string, { data: string; expires: number }>();
-
-async function logoDataUri(url: string | null): Promise<string | null> {
-  if (!url) return null;
-
-  const cached = logoCache.get(url);
-  if (cached && cached.expires > Date.now()) return cached.data;
-
-  try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(LOGO_FETCH_TIMEOUT_MS) });
-    if (!res.ok) return null;
-    const buf = Buffer.from(await res.arrayBuffer());
-    const mime = (res.headers.get("content-type") ?? "image/png").split(";")[0];
-    const data = `data:${mime};base64,${buf.toString("base64")}`;
-    logoCache.set(url, { data, expires: Date.now() + LOGO_TTL_MS });
-    return data;
-  } catch {
-    return null;
-  }
-}
 
 /**
  * Renders the card as SVG. satori converts all text into vector paths, so
@@ -59,7 +26,7 @@ export async function renderCardSvg(data: CardData): Promise<string> {
   return satori(<CardView data={data} qrUri={qrUri} logoUri={logoUri} />, {
     width: CARD_W * CARD_SCALE,
     height: CARD_H * CARD_SCALE,
-    fonts: FONTS,
+    fonts: RENDER_FONTS,
   });
 }
 
