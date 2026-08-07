@@ -1,0 +1,75 @@
+import { z } from "zod";
+
+const phoneRegex = /^\+?[0-9\s\-()]{7,20}$/;
+
+export const memberSchema = z.object({
+  full_name: z
+    .string()
+    .trim()
+    .min(2, "Full name is required (at least 2 characters).")
+    .max(120, "Full name is too long."),
+  registration_number: z
+    .string()
+    .trim()
+    .min(2, "Registration number is required.")
+    .max(60, "Registration number is too long."),
+  email: z.string().trim().email("Enter a valid email address.").max(160),
+  phone_number: z
+    .string()
+    .trim()
+    .regex(phoneRegex, "Enter a valid phone number.")
+    .max(24),
+});
+
+export const memberUpdateSchema = memberSchema.extend({
+  payment_date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Payment date must be a valid date."),
+  status: z.enum(["active", "inactive"]),
+});
+
+export const settingsSchema = z.object({
+  association_name: z
+    .string()
+    .trim()
+    .min(2, "Association name is required.")
+    .max(120),
+  membership_fee: z.coerce
+    .number()
+    .min(0, "Fee cannot be negative.")
+    .max(100_000_000),
+  email_signature: z.string().trim().max(1000).nullable(),
+  card_template: z.enum(["modern", "classic"]),
+  accent_color: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/, "Accent color must be a hex color like #2563eb."),
+});
+
+export type MemberInput = z.infer<typeof memberSchema>;
+export type MemberUpdateInput = z.infer<typeof memberUpdateSchema>;
+export type SettingsInput = z.infer<typeof settingsSchema>;
+
+export const setupSchema = z.object({
+  name: z.string().trim().min(2, "Your name is required.").max(120),
+  email: z.string().trim().email("Enter a valid email address.").max(160),
+  password: z
+    .string()
+    .min(8, "Password must be at least 8 characters.")
+    .max(72, "Password is too long."),
+});
+
+export type SetupInput = z.infer<typeof setupSchema>;
+
+export function validate<T>(schema: z.ZodSchema<T>, data: unknown) {
+  const result = schema.safeParse(data);
+  if (!result.success) {
+    return {
+      ok: false as const,
+      issues: result.error.issues.map((i) => ({
+        field: i.path.join("."),
+        message: i.message,
+      })),
+    };
+  }
+  return { ok: true as const, data: result.data };
+}

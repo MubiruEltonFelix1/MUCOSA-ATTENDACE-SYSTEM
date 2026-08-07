@@ -1,0 +1,146 @@
+# Computing Association Membership Management System
+
+A modern, responsive web application for managing members of a university
+computing association. Administrators record members, the system automatically
+generates a **membership card with a QR code** (PNG + PDF) and **emails it** to
+the member. Membership fees are collected **manually** — no payment processing.
+
+Built with **Next.js (App Router) · React · TypeScript · Tailwind CSS ·
+Supabase · Sharp · pdf-lib · qrcode · Resend · Recharts**.
+
+---
+
+## Quick start
+
+1. **Create a Supabase project** at https://supabase.com (free tier is fine).
+2. Open **SQL Editor** in your project and run the contents of
+   [`supabase/migrations/001_init.sql`](supabase/migrations/001_init.sql).
+3. Copy `.env.example` to `.env` and fill in your keys (see below).
+4. Create a **Resend** account at https://resend.com and generate an API key.
+5. `npm install` then `npm run dev`, open http://localhost:3000 and create
+   your administrator account on the **setup** screen.
+
+---
+
+## 1. Environment variables
+
+Copy `.env.example` → `.env`:
+
+| Variable | Where to find it |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase → Project Settings → **API** |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase → Project Settings → **API** (anon/public key) |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase → Project Settings → **API** (service_role — **server-only, never expose**) |
+| `RESEND_API_KEY` | Resend → **API Keys** |
+| `EMAIL_FROM` | A verified sender, e.g. `"Computing Association <membership@yourdomain.com>"`. For testing you can use `onboarding@resend.dev` |
+| `NEXT_PUBLIC_APP_URL` | `http://localhost:3000` locally, or your deployed URL |
+
+> **Never commit `.env`.** It is already in `.gitignore`.
+
+### Supabase Auth settings
+
+In **Authentication → URL Configuration**:
+
+- Add `http://localhost:3000/**` (and your production URL) to **Redirect URLs**.
+- The password-reset email should point at `/update-password` — the app passes
+  the redirect URL automatically, so the default email template works as-is.
+- You can disable **"Allow new users to sign up"** in Authentication →
+  Providers → Email. Admin accounts are created through the one-time setup
+  flow instead of public signup.
+
+### Testing email locally
+
+Until you verify a domain in Resend, emails can only be sent **to your own
+account email** using the `onboarding@resend.dev` sender. Verify a domain
+(Resend → Domains) to send to any address.
+
+---
+
+## 2. First run — create the administrator
+
+1. Open the app root — you'll be taken to the **setup** screen.
+2. Enter your name, email and a password (min. 8 characters).
+3. That's it — this account is your admin login. The setup screen only appears
+   while **no administrator exists**, so no one else can register.
+
+Only administrators can log in. There are **no student accounts**.
+
+---
+
+## 3. Daily workflow
+
+1. **Register a member** (Name, Registration Number, Email, Phone).
+   - Payment date = today, status = `Active`, membership year = current year.
+   - A unique membership ID is allocated automatically: `COMP-2026-0001`,
+     `COMP-2026-0002`, … (never duplicated, per year).
+   - **Save member** — just stores the record.
+   - **Save & email card** — stores the record, generates the card (PNG + PDF),
+     and emails both attachments to the member.
+2. **Members** — search by name, registration number, membership ID, email or
+   phone; view, edit, delete, download the card (PNG/PDF), or resend the email
+   at any time.
+3. **QR verification** — every card carries a QR code pointing at
+   `https://yourdomain.com/verify/COMP-2026-0001`. Scanning it shows a public
+   verification page (name, registration number, membership ID, payment date,
+   status) — nothing else is exposed.
+4. **Analytics** — totals plus charts for new members per month (12 months) and
+   daily registrations (30 days).
+5. **Settings** — association name, logo, card template (Modern/Classic),
+   accent color, membership fee (display only) and email signature.
+
+---
+
+## 4. Deployment (Vercel)
+
+1. Push the repo to GitHub and import it at https://vercel.com/new.
+2. Add all environment variables from `.env` to the project settings.
+3. In Supabase, add `https://your-app.vercel.app/**` to the Auth **Redirect URLs**.
+4. Set `NEXT_PUBLIC_APP_URL` to your deployed URL so QR codes point at the
+   production verification page.
+5. Deploy. The server-side card generator (Sharp + pdf-lib) runs on Vercel's
+   Node runtime without extra configuration.
+
+---
+
+## 5. Project structure
+
+```
+src/
+├── proxy.ts                 # Session proxy: protects /dashboard, /members, /analytics, /settings, /api
+├── app/
+│   ├── (auth)/              # login, forgot-password, update-password, setup
+│   ├── (dashboard)/         # dashboard, members (+ new, [id]), analytics, settings
+│   ├── verify/[id]/         # public QR verification page
+│   ├── api/members/[id]/card/  # PNG/PDF card download endpoint
+│   └── page.tsx             # / → /dashboard or /login
+├── components/              # UI + feature components (shadcn/ui based)
+└── lib/
+    ├── supabase/            # browser, server (cookie) and admin (service-role) clients
+    ├── cards/               # SVG card templates + Sharp/pdf-lib generation (fonts embedded)
+    ├── email/               # HTML template + Resend sender
+    ├── membership-id.ts     # COMP-YYYY-NNNN generator
+    ├── qr.ts                # QR PNG generation + verify URLs
+    ├── validators.ts        # Zod schemas
+    └── types.ts
+supabase/migrations/001_init.sql  # Tables, RLS policies, RPCs, storage bucket
+```
+
+### Database
+
+- `admins` — administrator accounts (linked to Supabase Auth)
+- `members` — membership records (unique `membership_id`, `registration_number`)
+- `email_history` — every email attempt (sent/failed)
+- `settings` — single row: association name, logo, fee, signature, card template, accent color
+- `membership_counters` — per-year sequence numbers for membership IDs
+
+All tables have **Row Level Security** enabled. Only authenticated
+administrators can read/write; the public verification page goes through a
+`security definer` function (`verify_membership`) that returns only the four
+whitelisted fields.
+
+### Notes
+
+- QR codes contain **only** the verification URL (no personal data).
+- Membership IDs are immutable after creation; the registration number is unique.
+- Card generation embeds the Inter font and your logo directly, so cards look
+  identical on every platform.

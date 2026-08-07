@@ -1,0 +1,160 @@
+import { notFound } from "next/navigation";
+import { ArrowLeft, BadgeCheck, CalendarDays, CreditCard, Mail, Phone, UserRound } from "lucide-react";
+import Link from "next/link";
+import { createClient } from "@/lib/supabase/server";
+import { getSettings } from "@/lib/settings";
+import { buildCardData } from "@/lib/member-card";
+import { generateCardPng } from "@/lib/cards/generate";
+import { formatDate, formatDateTime } from "@/lib/utils";
+import { verifyUrl } from "@/lib/qr";
+import { PageHeader } from "@/components/page-header";
+import { MemberStatusBadge } from "@/components/member-status-badge";
+import { MemberDetailActions } from "@/components/member-detail-actions";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import type { Member } from "@/lib/types";
+
+export const metadata = { title: "Member details" };
+
+async function fetchMember(id: string): Promise<Member | null> {
+  const supabase = await createClient();
+  const { data } = await supabase.from("members").select("*").eq("id", id).maybeSingle();
+  return (data as Member) ?? null;
+}
+
+export default async function MemberDetailPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+  const member = await fetchMember(id);
+  if (!member) notFound();
+
+  const settings = await getSettings();
+
+  // Render the card once, server-side, for the preview image.
+  let cardPreview: string | null = null;
+  try {
+    const cardData = await buildCardData(member, settings);
+    const png = await generateCardPng(cardData);
+    cardPreview = `data:image/png;base64,${png.toString("base64")}`;
+  } catch {
+    cardPreview = null;
+  }
+
+  const details: { label: string; value: string; icon: React.ReactNode }[] = [
+    { label: "Full name", value: member.full_name, icon: <UserRound className="size-4" /> },
+    {
+      label: "Registration number",
+      value: member.registration_number,
+      icon: <BadgeCheck className="size-4" />,
+    },
+    { label: "Membership ID", value: member.membership_id, icon: <CreditCard className="size-4" /> },
+    { label: "Email", value: member.email, icon: <Mail className="size-4" /> },
+    { label: "Phone", value: member.phone_number, icon: <Phone className="size-4" /> },
+    { label: "Payment date", value: formatDate(member.payment_date), icon: <CalendarDays className="size-4" /> },
+  ];
+
+  return (
+    <>
+      <PageHeader
+        title={member.full_name}
+        description={
+          <span className="inline-flex items-center gap-2">
+            <span className="font-mono text-xs">{member.membership_id}</span>
+            <MemberStatusBadge status={member.status} />
+          </span>
+        }
+        actions={
+          <Button asChild variant="ghost" className="text-muted-foreground">
+            <Link href="/members">
+              <ArrowLeft className="size-4" /> Back to members
+            </Link>
+          </Button>
+        }
+      />
+
+      <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+        <div className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Member details</CardTitle>
+            </CardHeader>
+            <CardContent className="divide-y divide-border">
+              {details.map((d) => (
+                <div key={d.label} className="flex items-center justify-between gap-4 py-3">
+                  <div className="flex items-center gap-2.5 text-sm text-muted-foreground">
+                    {d.icon}
+                    {d.label}
+                  </div>
+                  <div className="text-right text-sm font-medium">{d.value}</div>
+                </div>
+              ))}
+              <div className="flex items-center justify-between gap-4 py-3">
+                <div className="flex items-center gap-2.5 text-sm text-muted-foreground">
+                  <CalendarDays className="size-4" />
+                  Membership year
+                </div>
+                <div className="text-right text-sm font-medium">{member.membership_year}</div>
+              </div>
+              <div className="flex items-center justify-between gap-4 py-3">
+                <div className="flex items-center gap-2.5 text-sm text-muted-foreground">
+                  <CreditCard className="size-4" />
+                  Card generated
+                </div>
+                <div className="text-right text-sm font-medium">
+                  {member.card_generated_at ? formatDateTime(member.card_generated_at) : "Not yet"}
+                </div>
+              </div>
+              <div className="flex items-center justify-between gap-4 py-3">
+                <div className="flex items-center gap-2.5 text-sm text-muted-foreground">
+                  <Mail className="size-4" />
+                  Date added
+                </div>
+                <div className="text-right text-sm font-medium">{formatDateTime(member.created_at)}</div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <div className="flex flex-wrap gap-2">
+            <MemberDetailActions member={member} />
+          </div>
+        </div>
+
+        <div className="space-y-4">
+          <Card className="overflow-hidden">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-base">Membership card</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {cardPreview ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={cardPreview}
+                  alt={`Membership card for ${member.full_name}`}
+                  className="w-full rounded-xl border border-border shadow-sm"
+                />
+              ) : (
+                <div className="flex aspect-[1050/660] w-full items-center justify-center rounded-xl border border-dashed text-sm text-muted-foreground">
+                  Card preview unavailable
+                </div>
+              )}
+              <p className="text-xs text-muted-foreground">
+                Verification link:{" "}
+                <a
+                  href={verifyUrl(member.membership_id)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="break-all font-mono text-primary hover:underline"
+                >
+                  {verifyUrl(member.membership_id)}
+                </a>
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </>
+  );
+}
