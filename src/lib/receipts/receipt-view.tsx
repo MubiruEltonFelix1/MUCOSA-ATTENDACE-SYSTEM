@@ -284,11 +284,11 @@ export function ReceiptView({
             position: "absolute",
             left: 110,
             bottom: 250,
-            width: 240,
+            width: 500,
             height: 90,
             display: "flex",
             alignItems: "center",
-            justifyContent: "flex-start",
+            justifyContent: "center",
             overflow: "hidden",
           }}
         >
@@ -297,15 +297,11 @@ export function ReceiptView({
       )}
 
       <div style={{ position: "absolute", left: 110, bottom: 200, width: 500, height: 2, background: "#cbd5e1" }} />
-      <div style={{ position: "absolute", right: 110, bottom: 200, width: 500, height: 2, background: "#cbd5e1" }} />
-      <div style={{ position: "absolute", left: 110, bottom: 145, fontSize: 24, fontWeight: 600, letterSpacing: "3px", textTransform: "uppercase", color: "#94a3b8" }}>
+      <div style={{ position: "absolute", left: 110, bottom: 145, width: 500, textAlign: "center", fontSize: 24, fontWeight: 600, letterSpacing: "3px", textTransform: "uppercase", color: "#94a3b8" }}>
         Authorised signature
       </div>
-      <div style={{ position: "absolute", right: 110, bottom: 145, fontSize: 24, fontWeight: 600, letterSpacing: "3px", textTransform: "uppercase", color: "#94a3b8" }}>
-        Member signature
-      </div>
       {(data.signatoryName || data.signatoryTitle) && (
-        <div style={{ position: "absolute", left: 110, bottom: 95, fontSize: 26, fontWeight: 600, color: "#0f172a" }}>
+        <div style={{ position: "absolute", left: 110, bottom: 95, width: 500, textAlign: "center", fontSize: 26, fontWeight: 600, color: "#0f172a" }}>
           {[data.signatoryName, data.signatoryTitle].filter(Boolean).join(" — ")}
         </div>
       )}
