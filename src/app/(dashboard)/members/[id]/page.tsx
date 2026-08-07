@@ -11,16 +11,11 @@ import { PageHeader } from "@/components/page-header";
 import { MemberStatusBadge } from "@/components/member-status-badge";
 import { MemberDetailActions } from "@/components/member-detail-actions";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { Member } from "@/lib/types";
 
 export const metadata = { title: "Member details" };
-
-async function fetchMember(id: string): Promise<Member | null> {
-  const supabase = await createClient();
-  const { data } = await supabase.from("members").select("*").eq("id", id).maybeSingle();
-  return (data as Member) ?? null;
-}
 
 export default async function MemberDetailPage({
   params,
@@ -28,10 +23,32 @@ export default async function MemberDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const member = await fetchMember(id);
+  const supabase = await createClient();
+
+  const { data: memberData } = await supabase
+    .from("members")
+    .select("*")
+    .eq("id", id)
+    .maybeSingle();
+  const member = (memberData as Member | null) ?? null;
   if (!member) notFound();
 
-  const settings = await getSettings();
+  const [settings, emailHistoryRes] = await Promise.all([
+    getSettings(),
+    supabase
+      .from("email_history")
+      .select("id, sent_at, status, error")
+      .eq("member_id", id)
+      .order("sent_at", { ascending: false })
+      .limit(5),
+  ]);
+
+  const emailHistory = (emailHistoryRes.data ?? []) as {
+    id: string;
+    sent_at: string;
+    status: "sent" | "failed";
+    error: string | null;
+  }[];
 
   // Render the card once, server-side, for the preview image.
   let cardPreview: string | null = null;
@@ -114,6 +131,48 @@ export default async function MemberDetailPage({
                 </div>
                 <div className="text-right text-sm font-medium">{formatDateTime(member.created_at)}</div>
               </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Email history</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {emailHistory.length > 0 ? (
+                <div className="space-y-3">
+                  {emailHistory.map((e) => (
+                    <div
+                      key={e.id}
+                      className="flex items-start justify-between gap-3 rounded-lg border border-border bg-muted/30 px-3 py-2.5"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium">
+                          {e.status === "sent" ? "Membership card emailed" : "Email failed"}
+                        </p>
+                        <p className="text-xs text-muted-foreground">{formatDateTime(e.sent_at)}</p>
+                        {e.error && (
+                          <p className="mt-1 break-words text-xs text-destructive">{e.error}</p>
+                        )}
+                      </div>
+                      <Badge
+                        variant={e.status === "sent" ? "default" : "destructive"}
+                        className={
+                          e.status === "sent"
+                            ? "shrink-0 bg-emerald-500/15 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-400"
+                            : "shrink-0"
+                        }
+                      >
+                        {e.status === "sent" ? "Sent" : "Failed"}
+                      </Badge>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  No emails have been sent to this member yet.
+                </p>
+              )}
             </CardContent>
           </Card>
 

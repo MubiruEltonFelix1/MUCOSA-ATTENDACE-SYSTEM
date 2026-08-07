@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { UserPlus } from "lucide-react";
+import { Download, UserPlus } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { memberSearchFilter } from "@/lib/member-query";
 import { PageHeader } from "@/components/page-header";
 import { MemberSearch } from "@/components/member-search";
 import { MembersTable } from "@/components/members-table";
@@ -25,14 +26,9 @@ export default async function MembersPage({
 
   let request = supabase.from("members").select("*", { count: "exact" });
 
-  if (query) {
-    // Escape characters that would break the .or() filter syntax.
-    const safe = query.replace(/%/g, "").replace(/,/g, " ").trim();
-    if (safe) {
-      request = request.or(
-        `full_name.ilike.%${safe}%,registration_number.ilike.%${safe}%,membership_id.ilike.%${safe}%,email.ilike.%${safe}%,phone_number.ilike.%${safe}%`
-      );
-    }
+  const filter = memberSearchFilter(query);
+  if (filter) {
+    request = request.or(filter);
   }
 
   const from = (page - 1) * PER_PAGE;
@@ -51,17 +47,26 @@ export default async function MembersPage({
       page: String(value),
     }).toString();
 
+  const exportHref = `/api/members/export${query ? `?q=${encodeURIComponent(query)}` : ""}`;
+
   return (
     <>
       <PageHeader
         title="Members"
         description={`${total.toLocaleString()} member${total === 1 ? "" : "s"} registered`}
         actions={
-          <Button asChild>
-            <Link href="/members/new">
-              <UserPlus className="size-4" /> Register member
-            </Link>
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button asChild variant="outline">
+              <Link href={exportHref} title="Export the current search results as CSV">
+                <Download className="size-4" /> Export CSV
+              </Link>
+            </Button>
+            <Button asChild>
+              <Link href="/members/new">
+                <UserPlus className="size-4" /> Register member
+              </Link>
+            </Button>
+          </div>
         }
       />
 
