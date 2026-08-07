@@ -3,10 +3,22 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { settingsSchema, validate } from "@/lib/validators";
+import { membershipYear } from "@/lib/membership-id";
+import { getSettings } from "@/lib/settings";
+import { emailMembershipCard } from "@/lib/member-card";
+import type { Member } from "@/lib/types";
 
 export interface SettingsResult {
   ok: boolean;
   error?: string;
+}
+
+function todayIso(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
 }
 
 export async function updateSettings(input: {
@@ -58,4 +70,107 @@ export async function updateSettings(input: {
 
   revalidatePath("/");
   return { ok: true };
+}
+
+/**
+ * Testing helper: deletes every member (email history cascades) and resets
+ * the membership-ID counters back to 0001. For pre-launch testing only —
+ * guarded in the UI by a typed confirmation.
+ */
+export async function resetAllTestData(): Promise<SettingsResult> {
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "Not authenticated." };
+
+  const { error: delError } = await supabase
+    .from("members")
+    .delete()
+    .gte("created_at", "1970-01-01T00:00:00Z");
+  if (delError) return { ok: false, error: delError.message };
+
+  const { error: rpcError } = await supabase.rpc("reset_membership_counters");
+  if (rpcError) {
+    return {
+      ok: false,
+      error: `${rpcError.message} — run migration 004 (reset_membership_counters) in the SQL editor.`,
+    };
+  }
+
+  revalidatePath("/");
+  return { ok: true };
+}
+
+export interface SeedResult {
+  ok: boolean;
+  error?: string;
+  created?: number;
+  emailErrors?: string[];
+}
+
+const SAMPLE_MEMBERS = [
+  { full_name: "Aine Grace", registration_number: "2023/BCS/0001", phone_number: "+256 700 100 001" },
+  { full_name: "Okello John", registration_number: "2023/BCS/0002", phone_number: "+256 700 100 002" },
+  { full_name: "Namugga Esther", registration_number: "2023/BCS/0003", phone_number: "+256 700 100 003" },
+];
+
+/**
+ * Testing helper: creates three sample members (using the admin's own email
+ * so the membership-card emails land in the admin's inbox) and emails their
+ * cards — a one-click test of the whole pipeline.
+ */
+export async function seedSampleMembers(): Promise<SeedResult> {
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "Not authenticated." };
+  if (!user.email) return { ok: false, error: "No email address on this account." };
+
+  const settings = await getSettings();
+  const year = membershipYear();
+  const today = todayIso();
+
+  const emailErrors: string[] = [];
+  let created = 0;
+
+  for (const sample of SAMPLE_MEMBERS) {
+    const { data: rows, error } = await supabase.rpc("register_member", {
+      p_full_name: sample.full_name,
+      p_registration_number: sample.registration_number,
+      p_email: user.email,
+      p_phone_number: sample.phone_number,
+      p_payment_date: today,
+      p_membership_year: year,
+      p_status: "active",
+    });
+
+    if (error) {
+      emailErrors.push(`${sample.full_name}: ${error.message}`);
+      continue;
+    }
+
+    const member = (Array.isArray(rows) ? rows[0] : rows) as Member | undefined;
+    if (!member) continue;
+    created++;
+
+    const emailResult = await emailMembershipCard(member, settings);
+    if (!emailResult.ok) {
+      emailErrors.push(`${member.membership_id}: ${emailResult.error}`);
+    }
+  }
+
+  revalidatePath("/");
+
+  if (created === 0) {
+    return {
+      ok: false,
+      error: emailErrors[0] ?? "Could not create sample members.",
+      emailErrors,
+    };
+  }
+  return { ok: true, created, emailErrors };
 }

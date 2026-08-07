@@ -88,6 +88,21 @@ Only administrators can log in. There are **no student accounts**.
 5. **Settings** — association name, logo, card template (Modern/Classic),
    accent color, membership fee (display only) and email signature.
 
+### Testing before launch
+
+Settings → **Testing** provides a safe sandbox for the email + QR pipeline:
+
+- **Create 3 sample members & email cards** — seeds three test members (using
+  your admin email so the cards reach your inbox) and sends their cards.
+- **Reset all test data** — deletes every member and restarts membership IDs
+  at `COMP-YYYY-0001` (requires typing `DELETE` to confirm).
+
+Membership-ID counters only ever increase (IDs are never reused), so when
+testing manually, reset via the panel or with:
+`delete from public.members; delete from public.membership_counters;`
+After launch, use a **separate Supabase project** (and a staging Vercel
+deployment) for testing so production data stays untouched.
+
 ---
 
 ## 4. Deployment (Vercel)
