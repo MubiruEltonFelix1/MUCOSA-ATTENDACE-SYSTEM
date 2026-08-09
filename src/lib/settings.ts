@@ -26,6 +26,8 @@ export const getSettings = cache(async (): Promise<AppSettings> => {
     signatory_name: null,
     signatory_title: "President",
     currency: "UGX",
+    membership_id_prefix: "COMP",
+    receipt_prefix: "RCPT",
     updated_at: new Date().toISOString(),
   };
 });

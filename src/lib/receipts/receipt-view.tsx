@@ -52,10 +52,12 @@ export function ReceiptView({
   data,
   logoUri,
   signatureUri,
+  qrUri,
 }: {
   data: ReceiptData;
   logoUri: string | null;
   signatureUri: string | null;
+  qrUri: string | null;
 }) {
   const accent = data.accentColor;
   const label: React.CSSProperties = {
@@ -269,9 +271,31 @@ export function ReceiptView({
 
       {/* Notes */}
       {data.notes && (
-        <div style={{ position: "absolute", left: 110, right: 110, top: 1280, display: "flex", flexDirection: "column" }}>
+        <div style={{ position: "absolute", left: 110, right: 520, top: 1280, display: "flex", flexDirection: "column" }}>
           <div style={label}>Notes</div>
           <div style={{ marginTop: 12, fontSize: 30, fontWeight: 500, color: "#475569" }}>{data.notes}</div>
+        </div>
+      )}
+
+      {/* Verification QR */}
+      {qrUri && (
+        <div
+          style={{
+            position: "absolute",
+            right: 110,
+            top: 1340,
+            width: 320,
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+          }}
+        >
+          <div style={{ width: 300, height: 300, display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+            <img src={qrUri} width={300} height={300} />
+          </div>
+          <div style={{ marginTop: 14, fontSize: 24, fontWeight: 600, letterSpacing: "4px", textTransform: "uppercase", color: "#94a3b8" }}>
+            Scan to verify
+          </div>
         </div>
       )}
 

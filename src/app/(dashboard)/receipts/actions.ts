@@ -5,6 +5,9 @@ import { createClient } from "@/lib/supabase/server";
 import { receiptSchema, validate } from "@/lib/validators";
 import { getSettings } from "@/lib/settings";
 import { emailReceipt } from "@/lib/receipts/receipt-issue";
+import { getCurrentAdmin, isSuperAdmin } from "@/lib/admins";
+import { logAudit } from "@/lib/audit";
+import { requestDeletion } from "@/lib/delete-request";
 import type { Member, Receipt } from "@/lib/types";
 
 export interface ReceiptActionResult {
@@ -13,6 +16,7 @@ export interface ReceiptActionResult {
   receiptId?: string;
   receiptNumber?: string;
   emailError?: string;
+  requested?: boolean;
 }
 
 function todayIso(): string {
@@ -80,7 +84,10 @@ export async function createReceipt(
     };
   }
 
+  const settings = await getSettings();
+
   const { data: rows, error: regError } = await supabase.rpc("register_receipt", {
+    p_prefix: settings.receipt_prefix,
     p_member_id: member?.id ?? null,
     p_payer_name: data.payer_name || member?.full_name || "",
     p_payer_email: data.payer_email ?? member?.email ?? null,
@@ -113,7 +120,6 @@ export async function createReceipt(
         emailError: "Receipt saved, but no payer email was provided — add one to email it.",
       };
     }
-    const settings = await getSettings();
     const result = await emailReceipt(receipt, settings);
     if (!result.ok) {
       return {
@@ -125,12 +131,20 @@ export async function createReceipt(
     }
   }
 
+  await logAudit(supabase, {
+    action: "receipt.create",
+    targetType: "receipt",
+    targetId: receipt.id,
+    details: `${receipt.receipt_number} (${receipt.payer_name})`,
+  });
+
   revalidatePath("/receipts");
   return { ok: true, receiptId: receipt.id, receiptNumber: receipt.receipt_number };
 }
 
 /**
- * Deletes a receipt.
+ * Deletes a receipt. Super admins delete directly; other admins file a
+ * deletion request instead.
  */
 export async function deleteReceipt(id: string): Promise<ReceiptActionResult> {
   const supabase = await createClient();
@@ -140,8 +154,33 @@ export async function deleteReceipt(id: string): Promise<ReceiptActionResult> {
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "Not authenticated." };
 
+  const { data: receipt } = await supabase
+    .from("receipts")
+    .select("receipt_number, payer_name")
+    .eq("id", id)
+    .maybeSingle();
+  if (!receipt) return { ok: false, error: "Receipt not found." };
+
+  const admin = await getCurrentAdmin();
+  if (!isSuperAdmin(admin)) {
+    const result = await requestDeletion({
+      requestType: "receipt",
+      targetId: id,
+      targetLabel: `${receipt.receipt_number} (${receipt.payer_name})`,
+    });
+    if (!result.ok) return { ok: false, error: result.error };
+    return { ok: true, requested: true };
+  }
+
   const { error } = await supabase.from("receipts").delete().eq("id", id);
   if (error) return { ok: false, error: error.message };
+
+  await logAudit(supabase, {
+    action: "receipt.delete",
+    targetType: "receipt",
+    targetId: id,
+    details: `${receipt.receipt_number} (${receipt.payer_name})`,
+  });
 
   revalidatePath("/receipts");
   return { ok: true };
@@ -168,6 +207,13 @@ export async function resendReceiptEmail(id: string): Promise<ReceiptActionResul
   const settings = await getSettings();
   const result = await emailReceipt(receipt as Receipt, settings);
   if (!result.ok) return { ok: false, error: result.error };
+
+  await logAudit(supabase, {
+    action: "receipt.email",
+    targetType: "receipt",
+    targetId: id,
+    details: receipt.receipt_number,
+  });
 
   revalidatePath("/receipts");
   return { ok: true };

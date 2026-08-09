@@ -48,10 +48,12 @@ function RowActions({ member }: { member: Member }) {
     setDeleting(true);
     try {
       const result = await deleteMember(member.id);
-      if (result.ok) {
-        toast.success("Member deleted");
-      } else {
+      if (!result.ok) {
         toast.error(result.error ?? "Failed to delete member.");
+      } else if (result.requested) {
+        toast.success("Deletion requested — pending super admin approval.");
+      } else {
+        toast.success("Member deleted");
       }
     } finally {
       setDeleting(false);

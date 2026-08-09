@@ -6,6 +6,8 @@ import { settingsSchema, validate } from "@/lib/validators";
 import { membershipYear } from "@/lib/membership-id";
 import { getSettings } from "@/lib/settings";
 import { emailMembershipCard } from "@/lib/member-card";
+import { getCurrentAdmin, isSuperAdmin } from "@/lib/admins";
+import { logAudit } from "@/lib/audit";
 import type { Member } from "@/lib/types";
 
 export interface SettingsResult {
@@ -32,6 +34,8 @@ export async function updateSettings(input: {
   signatory_name: string | null;
   signatory_title: string;
   currency: string;
+  membership_id_prefix: string;
+  receipt_prefix: string;
 }): Promise<SettingsResult> {
   const supabase = await createClient();
 
@@ -51,6 +55,8 @@ export async function updateSettings(input: {
       signatory_name: input.signatory_name,
       signatory_title: input.signatory_title,
       currency: input.currency,
+      membership_id_prefix: input.membership_id_prefix,
+      receipt_prefix: input.receipt_prefix,
     }
   );
   if (!parsed.ok) {
@@ -70,6 +76,8 @@ export async function updateSettings(input: {
         signatory_name: parsed.data.signatory_name,
         signatory_title: parsed.data.signatory_title,
         currency: parsed.data.currency,
+        membership_id_prefix: parsed.data.membership_id_prefix,
+        receipt_prefix: parsed.data.receipt_prefix,
         logo_url: input.logo_url,
         signature_url: input.signature_url,
         updated_at: new Date().toISOString(),
@@ -78,6 +86,11 @@ export async function updateSettings(input: {
     );
 
   if (error) return { ok: false, error: error.message };
+
+  await logAudit(supabase, {
+    action: "settings.update",
+    details: "Association settings changed",
+  });
 
   revalidatePath("/");
   return { ok: true };
@@ -96,6 +109,11 @@ export async function resetAllTestData(): Promise<SettingsResult> {
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "Not authenticated." };
 
+  const admin = await getCurrentAdmin();
+  if (!isSuperAdmin(admin)) {
+    return { ok: false, error: "Only the super admin can reset test data." };
+  }
+
   const { error: delError } = await supabase
     .from("members")
     .delete()
@@ -109,6 +127,8 @@ export async function resetAllTestData(): Promise<SettingsResult> {
       error: `${rpcError.message} — run migration 004 (reset_membership_counters) in the SQL editor.`,
     };
   }
+
+  await logAudit(supabase, { action: "test_data.reset", details: "All members deleted, counters reset" });
 
   revalidatePath("/");
   return { ok: true };
@@ -150,6 +170,7 @@ export async function seedSampleMembers(): Promise<SeedResult> {
 
   for (const sample of SAMPLE_MEMBERS) {
     const { data: rows, error } = await supabase.rpc("register_member", {
+      p_prefix: settings.membership_id_prefix,
       p_full_name: sample.full_name,
       p_registration_number: sample.registration_number,
       p_email: user.email,
@@ -173,6 +194,11 @@ export async function seedSampleMembers(): Promise<SeedResult> {
       emailErrors.push(`${member.membership_id}: ${emailResult.error}`);
     }
   }
+
+  await logAudit(supabase, {
+    action: "test_data.seed",
+    details: `Created ${created} sample member(s)`,
+  });
 
   revalidatePath("/");
 

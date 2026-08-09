@@ -27,6 +27,8 @@ export function SettingsForm({ settings }: { settings: AppSettings }) {
   const [signatoryName, setSignatoryName] = useState(settings.signatory_name ?? "");
   const [signatoryTitle, setSignatoryTitle] = useState(settings.signatory_title);
   const [currency, setCurrency] = useState(settings.currency);
+  const [memberIdPrefix, setMemberIdPrefix] = useState(settings.membership_id_prefix);
+  const [receiptPrefix, setReceiptPrefix] = useState(settings.receipt_prefix);
 
   const [saving, setSaving] = useState(false);
 
@@ -45,6 +47,8 @@ export function SettingsForm({ settings }: { settings: AppSettings }) {
         signatory_name: signatoryName.trim() || null,
         signatory_title: signatoryTitle.trim() || "President",
         currency: currency.trim().toUpperCase() || "UGX",
+        membership_id_prefix: memberIdPrefix,
+        receipt_prefix: receiptPrefix,
       });
       if (!result.ok) {
         toast.error(result.error ?? "Failed to save settings.");
@@ -136,6 +140,43 @@ export function SettingsForm({ settings }: { settings: AppSettings }) {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="member_id_prefix">Membership ID prefix</Label>
+              <Input
+                id="member_id_prefix"
+                placeholder="e.g. MUCOSA"
+                value={memberIdPrefix}
+                onChange={(e) => setMemberIdPrefix(e.target.value.toUpperCase())}
+                className="font-mono text-sm uppercase"
+                maxLength={10}
+              />
+              <p className="text-xs text-muted-foreground">
+                Next member:{" "}
+                <span className="font-mono">
+                  {`${memberIdPrefix.trim() || "COMP"}-${new Date().getFullYear()}-0001`}
+                </span>
+              </p>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="receipt_prefix">Receipt prefix</Label>
+              <Input
+                id="receipt_prefix"
+                placeholder="e.g. MUC"
+                value={receiptPrefix}
+                onChange={(e) => setReceiptPrefix(e.target.value.toUpperCase())}
+                className="font-mono text-sm uppercase"
+                maxLength={10}
+              />
+              <p className="text-xs text-muted-foreground">
+                Next receipt:{" "}
+                <span className="font-mono">
+                  {`${receiptPrefix.trim() || "RCPT"}-${new Date().getFullYear()}-0001`}
+                </span>
+              </p>
+            </div>
+          </div>
+
           <div className="grid gap-5 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="membership_fee">Membership fee (display only)</Label>

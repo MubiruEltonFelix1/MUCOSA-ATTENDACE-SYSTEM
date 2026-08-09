@@ -29,3 +29,12 @@ export function verifyUrl(membershipId: string): string {
   const base = (process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000").replace(/\/+$/, "");
   return `${base}/verify/${encodeURIComponent(membershipId)}`;
 }
+
+/**
+ * The URL a receipt QR code points at — proves the receipt was officially
+ * issued by the association.
+ */
+export function verifyReceiptUrl(receiptNumber: string): string {
+  const base = (process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000").replace(/\/+$/, "");
+  return `${base}/verify-receipt/${encodeURIComponent(receiptNumber)}`;
+}

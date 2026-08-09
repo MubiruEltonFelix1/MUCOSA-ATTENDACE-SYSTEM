@@ -10,7 +10,9 @@ import {
   Menu,
   Moon,
   Receipt,
+  ScrollText,
   Settings,
+  ShieldCheck,
   Sun,
   UserPlus,
   Users,
@@ -23,7 +25,7 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/s
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { BrandMark } from "@/components/brand-mark";
 
-const NAV_ITEMS = [
+const BASE_NAV = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/members", label: "Members", icon: Users },
   { href: "/receipts", label: "Receipts", icon: Receipt },
@@ -31,11 +33,17 @@ const NAV_ITEMS = [
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
+const SUPER_NAV = [
+  { href: "/admins", label: "Administrators", icon: ShieldCheck },
+  { href: "/audit", label: "Audit log", icon: ScrollText },
+];
+
 interface AppSidebarProps {
   associationName: string;
   logoUrl: string | null;
   adminName: string;
   adminEmail: string;
+  adminRole: "super_admin" | "admin";
 }
 
 function ThemeToggle({ className }: { className?: string }) {
@@ -74,11 +82,15 @@ function Brand({ name, logoUrl }: { name: string; logoUrl: string | null }) {
   );
 }
 
-function NavLinks() {
+function NavLinks({
+  items,
+}: {
+  items: { href: string; label: string; icon: React.ComponentType<{ className?: string }> }[];
+}) {
   const pathname = usePathname();
   return (
     <nav className="flex flex-col gap-1">
-      {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+      {items.map(({ href, label, icon: Icon }) => {
         const active = pathname === href || pathname.startsWith(`${href}/`);
         return (
           <Link
@@ -152,8 +164,16 @@ function AdminCard({ name, email }: { name: string; email: string }) {
   );
 }
 
-export function AppSidebar({ associationName, logoUrl, adminName, adminEmail }: AppSidebarProps) {
+export function AppSidebar({
+  associationName,
+  logoUrl,
+  adminName,
+  adminEmail,
+  adminRole,
+}: AppSidebarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  const navItems = adminRole === "super_admin" ? [...BASE_NAV, ...SUPER_NAV] : BASE_NAV;
 
   const sidebarInner = (
     <div className="flex h-full flex-col gap-6">
@@ -171,7 +191,7 @@ export function AppSidebar({ associationName, logoUrl, adminName, adminEmail }: 
       </div>
 
       <div className="flex-1 px-2">
-        <NavLinks />
+        <NavLinks items={navItems} />
       </div>
 
       <div className="px-2 pb-2">

@@ -1,10 +1,9 @@
-export const MEMBERSHIP_PREFIX = "COMP";
-
 /**
- * Builds a membership ID like COMP-2026-0001.
+ * Builds a membership ID like COMP-2026-0001. The prefix is configurable
+ * (stored in settings) so each association can use its own.
  */
-export function buildMembershipId(sequence: number, year: number): string {
-  return `${MEMBERSHIP_PREFIX}-${year}-${String(sequence).padStart(4, "0")}`;
+export function buildMembershipId(sequence: number, year: number, prefix = "COMP"): string {
+  return `${prefix}-${year}-${String(sequence).padStart(4, "0")}`;
 }
 
 export function membershipYear(): number {

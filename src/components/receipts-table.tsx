@@ -49,10 +49,12 @@ function RowActions({ receipt }: { receipt: Receipt }) {
     setDeleting(true);
     try {
       const result = await deleteReceipt(receipt.id);
-      if (result.ok) {
-        toast.success("Receipt deleted");
-      } else {
+      if (!result.ok) {
         toast.error(result.error ?? "Failed to delete receipt.");
+      } else if (result.requested) {
+        toast.success("Deletion requested — pending super admin approval.");
+      } else {
+        toast.success("Receipt deleted");
       }
     } finally {
       setDeleting(false);

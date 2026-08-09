@@ -6,6 +6,9 @@ import { memberSchema, memberUpdateSchema, validate } from "@/lib/validators";
 import { membershipYear } from "@/lib/membership-id";
 import { emailMembershipCard } from "@/lib/member-card";
 import { getSettings } from "@/lib/settings";
+import { getCurrentAdmin, isSuperAdmin } from "@/lib/admins";
+import { logAudit } from "@/lib/audit";
+import { requestDeletion } from "@/lib/delete-request";
 import type { Member } from "@/lib/types";
 
 export interface ActionResult {
@@ -14,6 +17,7 @@ export interface ActionResult {
   memberId?: string;
   membershipId?: string;
   emailError?: string;
+  requested?: boolean;
 }
 
 function todayIso(): string {
@@ -56,9 +60,11 @@ export async function createMember(
   const data = parsed.data;
 
   const year = membershipYear();
+  const settings = await getSettings();
 
   // Single round trip: uniqueness check + ID allocation + insert.
   const { data: rows, error: regError } = await supabase.rpc("register_member", {
+    p_prefix: settings.membership_id_prefix,
     p_full_name: data.full_name,
     p_registration_number: data.registration_number,
     p_email: data.email,
@@ -82,7 +88,6 @@ export async function createMember(
   const membershipId = member.membership_id;
 
   if (mode === "save_and_email") {
-    const settings = await getSettings();
     const emailResult = await emailMembershipCard(member, settings);
     if (!emailResult.ok) {
       return {
@@ -97,6 +102,13 @@ export async function createMember(
   revalidatePath("/dashboard");
   revalidatePath("/members");
   revalidatePath("/analytics");
+
+  await logAudit(supabase, {
+    action: "member.create",
+    targetType: "member",
+    targetId: member.id,
+    details: `${member.full_name} (${member.membership_id})`,
+  });
 
   return { ok: true, memberId: member.id, membershipId };
 }
@@ -157,6 +169,13 @@ export async function updateMember(
     return { ok: false, error: error.message };
   }
 
+  await logAudit(supabase, {
+    action: "member.update",
+    targetType: "member",
+    targetId: id,
+    details: data.full_name,
+  });
+
   revalidatePath("/dashboard");
   revalidatePath("/members");
   revalidatePath("/analytics");
@@ -165,7 +184,8 @@ export async function updateMember(
 }
 
 /**
- * Deletes a member (email history is removed via cascade).
+ * Deletes a member (email history is removed via cascade). Super admins
+ * delete directly; other admins file a deletion request instead.
  */
 export async function deleteMember(id: string): Promise<ActionResult> {
   const supabase = await createClient();
@@ -175,8 +195,33 @@ export async function deleteMember(id: string): Promise<ActionResult> {
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "Not authenticated." };
 
+  const { data: member } = await supabase
+    .from("members")
+    .select("full_name, membership_id")
+    .eq("id", id)
+    .maybeSingle();
+  if (!member) return { ok: false, error: "Member not found." };
+
+  const admin = await getCurrentAdmin();
+  if (!isSuperAdmin(admin)) {
+    const result = await requestDeletion({
+      requestType: "member",
+      targetId: id,
+      targetLabel: `${member.full_name} (${member.membership_id})`,
+    });
+    if (!result.ok) return { ok: false, error: result.error };
+    return { ok: true, requested: true };
+  }
+
   const { error } = await supabase.from("members").delete().eq("id", id);
   if (error) return { ok: false, error: error.message };
+
+  await logAudit(supabase, {
+    action: "member.delete",
+    targetType: "member",
+    targetId: id,
+    details: `${member.full_name} (${member.membership_id})`,
+  });
 
   revalidatePath("/dashboard");
   revalidatePath("/members");
@@ -210,6 +255,13 @@ export async function resendMemberEmail(id: string): Promise<ActionResult> {
   if (!result.ok) {
     return { ok: false, error: result.error };
   }
+
+  await logAudit(supabase, {
+    action: "member.email",
+    targetType: "member",
+    targetId: id,
+    details: member.membership_id,
+  });
 
   revalidatePath("/dashboard");
   revalidatePath("/members");

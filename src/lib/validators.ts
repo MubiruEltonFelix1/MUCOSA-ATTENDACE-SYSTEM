@@ -60,6 +60,26 @@ export const settingsSchema = z.object({
     .toUpperCase()
     .min(1, "Currency code is required.")
     .max(10),
+  membership_id_prefix: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .transform((v) => (v === "" ? "COMP" : v))
+    .pipe(
+      z
+        .string()
+        .regex(/^[A-Z0-9]{2,10}$/, "Use 2–10 letters or numbers, no spaces.")
+    ),
+  receipt_prefix: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .transform((v) => (v === "" ? "RCPT" : v))
+    .pipe(
+      z
+        .string()
+        .regex(/^[A-Z0-9]{2,10}$/, "Use 2–10 letters or numbers, no spaces.")
+    ),
 });
 
 export type MemberInput = z.infer<typeof memberSchema>;

@@ -46,12 +46,14 @@ export function MemberDetailActions({ member }: MemberDetailActionsProps) {
 
   async function del() {
     const result = await deleteMember(member.id);
-    if (result.ok) {
+    if (!result.ok) {
+      toast.error(result.error ?? "Failed to delete member.");
+    } else if (result.requested) {
+      toast.success("Deletion requested — pending super admin approval.");
+    } else {
       toast.success("Member deleted");
       router.push("/members");
       router.refresh();
-    } else {
-      toast.error(result.error ?? "Failed to delete member.");
     }
   }
 

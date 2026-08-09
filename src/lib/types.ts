@@ -15,10 +15,37 @@ export interface Member {
   updated_at: string;
 }
 
+export type AdminRole = "super_admin" | "admin";
+
 export interface Admin {
   id: string;
   name: string;
   email: string;
+  role: AdminRole;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface DeleteRequest {
+  id: string;
+  request_type: "member" | "receipt";
+  target_id: string;
+  target_label: string;
+  requested_by: string;
+  status: "pending" | "approved" | "rejected";
+  created_at: string;
+  resolved_at: string | null;
+  resolved_by: string | null;
+}
+
+export interface AuditLog {
+  id: string;
+  admin_id: string | null;
+  admin_email: string | null;
+  action: string;
+  target_type: string | null;
+  target_id: string | null;
+  details: string | null;
   created_at: string;
 }
 
@@ -45,6 +72,8 @@ export interface AppSettings {
   signatory_name: string | null;
   signatory_title: string;
   currency: string;
+  membership_id_prefix: string;
+  receipt_prefix: string;
   updated_at: string;
 }
 
