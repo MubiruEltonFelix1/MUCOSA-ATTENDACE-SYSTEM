@@ -10,12 +10,14 @@ import {
   Menu,
   Moon,
   Receipt,
+  RefreshCcw,
   ScrollText,
   Settings,
   ShieldCheck,
   Sun,
   UserPlus,
   Users,
+  Wallet,
 } from "lucide-react";
 import { useTheme } from "next-themes";
 import { createClient } from "@/lib/supabase/client";
@@ -29,6 +31,8 @@ const BASE_NAV = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/members", label: "Members", icon: Users },
   { href: "/receipts", label: "Receipts", icon: Receipt },
+  { href: "/renewals", label: "Renewals", icon: RefreshCcw },
+  { href: "/collections", label: "Collections", icon: Wallet },
   { href: "/analytics", label: "Analytics", icon: BarChart3 },
   { href: "/settings", label: "Settings", icon: Settings },
 ];

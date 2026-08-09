@@ -9,3 +9,10 @@ export function buildMembershipId(sequence: number, year: number, prefix = "COMP
 export function membershipYear(): number {
   return new Date().getFullYear();
 }
+
+/**
+ * The membership year the next renewal campaign targets.
+ */
+export function nextMembershipYear(): number {
+  return new Date().getFullYear() + 1;
+}

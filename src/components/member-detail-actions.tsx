@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { FileText, Image as ImageIcon, Mail, Pencil, Trash2 } from "lucide-react";
+import { FileText, Image as ImageIcon, Mail, Pencil, RefreshCcw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import type { Member } from "@/lib/types";
 import { deleteMember, resendMemberEmail } from "@/app/(dashboard)/members/actions";
+import { renewMember } from "@/app/(dashboard)/renewals/actions";
 import { MemberForm } from "@/components/member-form";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -29,6 +30,25 @@ export function MemberDetailActions({ member }: MemberDetailActionsProps) {
   const router = useRouter();
   const [editOpen, setEditOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [renewing, setRenewing] = useState(false);
+
+  const nextYear = new Date().getFullYear() + 1;
+  const dueForRenewal = member.membership_year < nextYear;
+
+  async function renew() {
+    setRenewing(true);
+    try {
+      const result = await renewMember(member.id, nextYear);
+      if (!result.ok) {
+        toast.error(result.error ?? "Failed to renew member.");
+      } else {
+        toast.success(`${member.full_name} renewed for ${nextYear}`);
+        router.refresh();
+      }
+    } finally {
+      setRenewing(false);
+    }
+  }
 
   async function resend() {
     setBusy(true);
@@ -72,6 +92,12 @@ export function MemberDetailActions({ member }: MemberDetailActionsProps) {
       <Button variant="outline" onClick={resend} disabled={busy}>
         <Mail className="size-4" /> Resend email
       </Button>
+      {dueForRenewal && (
+        <Button variant="outline" onClick={renew} disabled={renewing || busy}>
+          <RefreshCcw className="size-4" />
+          {renewing ? "Renewing…" : `Renew for ${nextYear}`}
+        </Button>
+      )}
       <Button variant="outline" onClick={() => setEditOpen(true)}>
         <Pencil className="size-4" /> Edit
       </Button>

@@ -59,7 +59,7 @@ export function SettingsTesting() {
     try {
       const result = await resetAllTestData();
       if (result.ok) {
-        toast.success("Test data cleared — next member starts at 0001");
+        toast.success("Test data cleared — members and receipts restart at 0001");
       } else {
         toast.error(result.error ?? "Failed to reset test data.");
       }
@@ -81,7 +81,7 @@ export function SettingsTesting() {
         <CardDescription>
           For pre-launch testing only. Sample members use your admin email so
           test cards land in your inbox. Resetting removes every member and
-          restarts membership IDs at 0001.
+          every receipt, and restarts both numbering sequences at 0001.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-2 sm:flex-row">
@@ -107,9 +107,10 @@ export function SettingsTesting() {
             <AlertDialogHeader>
               <AlertDialogTitle>Reset all test data?</AlertDialogTitle>
               <AlertDialogDescription>
-                This permanently deletes <strong>every member</strong> and their
-                email history, and restarts membership IDs at 0001. This cannot
-                be undone.
+                This permanently deletes <strong>every member and every
+                receipt</strong> (with their email history), clears pending
+                deletion requests, and restarts both numbering sequences at
+                0001. This cannot be undone.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <div className="space-y-2">

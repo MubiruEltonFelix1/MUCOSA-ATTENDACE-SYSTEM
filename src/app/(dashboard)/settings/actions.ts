@@ -97,9 +97,10 @@ export async function updateSettings(input: {
 }
 
 /**
- * Testing helper: deletes every member (email history cascades) and resets
- * the membership-ID counters back to 0001. For pre-launch testing only —
- * guarded in the UI by a typed confirmation.
+ * Testing helper: deletes every member and every receipt (email history
+ * cascades), clears pending deletion requests, and resets both numbering
+ * sequences back to 0001. For pre-launch testing only — guarded in the UI
+ * by a typed confirmation.
  */
 export async function resetAllTestData(): Promise<SettingsResult> {
   const supabase = await createClient();
@@ -114,11 +115,23 @@ export async function resetAllTestData(): Promise<SettingsResult> {
     return { ok: false, error: "Only the super admin can reset test data." };
   }
 
+  const { error: delReceipts } = await supabase
+    .from("receipts")
+    .delete()
+    .gte("created_at", "1970-01-01T00:00:00Z");
+  if (delReceipts) return { ok: false, error: delReceipts.message };
+
   const { error: delError } = await supabase
     .from("members")
     .delete()
     .gte("created_at", "1970-01-01T00:00:00Z");
   if (delError) return { ok: false, error: delError.message };
+
+  const { error: delRequests } = await supabase
+    .from("delete_requests")
+    .delete()
+    .gte("created_at", "1970-01-01T00:00:00Z");
+  if (delRequests) return { ok: false, error: delRequests.message };
 
   const { error: rpcError } = await supabase.rpc("reset_membership_counters");
   if (rpcError) {
@@ -128,7 +141,18 @@ export async function resetAllTestData(): Promise<SettingsResult> {
     };
   }
 
-  await logAudit(supabase, { action: "test_data.reset", details: "All members deleted, counters reset" });
+  const { error: rpc2Error } = await supabase.rpc("reset_receipt_counters");
+  if (rpc2Error) {
+    return {
+      ok: false,
+      error: `${rpc2Error.message} — run migration 010 (reset_receipt_counters) in the SQL editor.`,
+    };
+  }
+
+  await logAudit(supabase, {
+    action: "test_data.reset",
+    details: "All members, receipts and pending requests deleted; counters reset",
+  });
 
   revalidatePath("/");
   return { ok: true };
