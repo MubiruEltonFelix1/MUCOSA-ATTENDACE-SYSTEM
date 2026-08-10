@@ -122,7 +122,10 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    /* Prevent page-wide horizontal scroll on small screens. Tables and
+       charts scroll inside their own containers. `clip` (not `hidden`)
+       keeps sticky headers working. */
+    @apply bg-background text-foreground overflow-x-clip;
   }
   html {
     @apply font-sans;

@@ -51,7 +51,7 @@ export default async function AnalyticsPage() {
       </div>
 
       <div className="mt-8 grid gap-6 xl:grid-cols-2">
-        <Card>
+        <Card className="min-w-0">
           <CardHeader>
             <CardTitle className="text-base">New members per month</CardTitle>
             <p className="text-sm text-muted-foreground">Last 12 months</p>
@@ -61,7 +61,7 @@ export default async function AnalyticsPage() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="min-w-0">
           <CardHeader>
             <CardTitle className="text-base">Daily registrations</CardTitle>
             <p className="text-sm text-muted-foreground">Last 30 days</p>

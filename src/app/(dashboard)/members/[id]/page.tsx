@@ -110,7 +110,7 @@ export default async function MemberDetailPage({
       />
 
       <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           <Card>
             <CardHeader>
               <CardTitle className="text-base">Member details</CardTitle>
@@ -250,7 +250,7 @@ export default async function MemberDetailPage({
           </div>
         </div>
 
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           <Card className="overflow-hidden">
             <CardHeader className="pb-2">
               <CardTitle className="text-base">Membership card</CardTitle>

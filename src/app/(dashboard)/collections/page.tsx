@@ -90,7 +90,7 @@ export default async function CollectionsPage() {
       </div>
 
       <div className="mt-8 grid gap-6 xl:grid-cols-2">
-        <Card>
+        <Card className="min-w-0">
           <CardHeader>
             <CardTitle className="text-base">Collections per month</CardTitle>
             <p className="text-sm text-muted-foreground">Last 12 months, by payment date</p>
@@ -100,7 +100,7 @@ export default async function CollectionsPage() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="min-w-0">
           <CardHeader>
             <CardTitle className="text-base">By payment method</CardTitle>
             <p className="text-sm text-muted-foreground">For reconciliation against cash, MoMo and bank</p>

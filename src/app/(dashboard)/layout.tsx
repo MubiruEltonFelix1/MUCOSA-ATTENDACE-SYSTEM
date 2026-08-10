@@ -51,7 +51,7 @@ export default async function DashboardLayout({
   const adminRole = admin?.role ?? "admin";
 
   return (
-    <div className="flex min-h-screen">
+    <div className="flex min-h-screen flex-col lg:flex-row">
       <AppSidebar
         associationName={settings.association_name}
         logoUrl={settings.logo_url}
