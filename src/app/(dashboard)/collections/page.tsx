@@ -106,30 +106,32 @@ export default async function CollectionsPage() {
             <p className="text-sm text-muted-foreground">For reconciliation against cash, MoMo and bank</p>
           </CardHeader>
           <CardContent className="p-0">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Method</TableHead>
-                  <TableHead className="text-right">Receipts</TableHead>
-                  <TableHead className="text-right">Total</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {methods.map((m) => (
-                  <TableRow key={m.payment_method}>
-                    <TableCell className="font-medium">
-                      {METHOD_LABELS[m.payment_method] ?? m.payment_method}
-                    </TableCell>
-                    <TableCell className="text-right text-muted-foreground">
-                      {m.receipt_count}
-                    </TableCell>
-                    <TableCell className="text-right font-semibold tabular-nums">
-                      {formatMoney(Number(m.total_amount), currency)}
-                    </TableCell>
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Method</TableHead>
+                    <TableHead className="text-right">Receipts</TableHead>
+                    <TableHead className="text-right">Total</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {methods.map((m) => (
+                    <TableRow key={m.payment_method}>
+                      <TableCell className="font-medium">
+                        {METHOD_LABELS[m.payment_method] ?? m.payment_method}
+                      </TableCell>
+                      <TableCell className="text-right text-muted-foreground">
+                        {m.receipt_count}
+                      </TableCell>
+                      <TableCell className="text-right font-semibold tabular-nums">
+                        {formatMoney(Number(m.total_amount), currency)}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
           </CardContent>
         </Card>
       </div>

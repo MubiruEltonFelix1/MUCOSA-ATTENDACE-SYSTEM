@@ -76,36 +76,38 @@ export default async function DashboardPage() {
         </CardHeader>
         <CardContent>
           {recent && recent.length > 0 ? (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Membership ID</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Payment Date</TableHead>
-                  <TableHead>Date Added</TableHead>
-                  <TableHead className="text-right">View</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {recent.map((m) => (
-                  <TableRow key={m.id}>
-                    <TableCell className="font-medium">{m.full_name}</TableCell>
-                    <TableCell className="font-mono text-xs">{m.membership_id}</TableCell>
-                    <TableCell>
-                      <MemberStatusBadge status={m.status} />
-                    </TableCell>
-                    <TableCell>{formatDate(m.payment_date)}</TableCell>
-                    <TableCell>{formatDate(m.created_at)}</TableCell>
-                    <TableCell className="text-right">
-                      <Button asChild variant="ghost" size="sm" className="text-muted-foreground">
-                        <Link href={`/members/${m.id}`}>View</Link>
-                      </Button>
-                    </TableCell>
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Name</TableHead>
+                    <TableHead>Membership ID</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Payment Date</TableHead>
+                    <TableHead>Date Added</TableHead>
+                    <TableHead className="text-right">View</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {recent.map((m) => (
+                    <TableRow key={m.id}>
+                      <TableCell className="font-medium">{m.full_name}</TableCell>
+                      <TableCell className="font-mono text-xs">{m.membership_id}</TableCell>
+                      <TableCell>
+                        <MemberStatusBadge status={m.status} />
+                      </TableCell>
+                      <TableCell>{formatDate(m.payment_date)}</TableCell>
+                      <TableCell>{formatDate(m.created_at)}</TableCell>
+                      <TableCell className="text-right">
+                        <Button asChild variant="ghost" size="sm" className="text-muted-foreground">
+                          <Link href={`/members/${m.id}`}>View</Link>
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
           ) : (
             <div className="flex flex-col items-center gap-2 py-12 text-center">
               <Users className="size-8 text-muted-foreground/50" />

@@ -1,7 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
-const PROTECTED_PREFIXES = ["/dashboard", "/members", "/receipts", "/renewals", "/collections", "/analytics", "/settings", "/admins", "/audit", "/api"];
+const PROTECTED_PREFIXES = ["/dashboard", "/scan", "/members", "/receipts", "/renewals", "/collections", "/analytics", "/settings", "/admins", "/audit", "/api"];
 const AUTH_PREFIXES = ["/login", "/forgot-password", "/update-password", "/setup"];
 
 /**

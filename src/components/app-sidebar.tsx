@@ -11,6 +11,7 @@ import {
   Moon,
   Receipt,
   RefreshCcw,
+  ScanLine,
   ScrollText,
   Settings,
   ShieldCheck,
@@ -29,6 +30,7 @@ import { BrandMark } from "@/components/brand-mark";
 
 const BASE_NAV = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/scan", label: "Scan card", icon: ScanLine },
   { href: "/members", label: "Members", icon: Users },
   { href: "/receipts", label: "Receipts", icon: Receipt },
   { href: "/renewals", label: "Renewals", icon: RefreshCcw },
