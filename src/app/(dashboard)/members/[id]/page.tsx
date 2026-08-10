@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { ArrowLeft, BadgeCheck, CalendarDays, CreditCard, Mail, Phone, ReceiptText, UserRound } from "lucide-react";
+import { ArrowLeft, BadgeCheck, CalendarDays, CreditCard, Mail, Phone, ReceiptText, ShieldCheck, UserRound } from "lucide-react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { getSettings } from "@/lib/settings";
@@ -68,7 +68,7 @@ export default async function MemberDetailPage({
     cardPreview = null;
   }
 
-  const details: { label: string; value: string; icon: React.ReactNode }[] = [
+  const details: { label: string; value: React.ReactNode; icon: React.ReactNode }[] = [
     { label: "Full name", value: member.full_name, icon: <UserRound className="size-4" /> },
     {
       label: "Registration number",
@@ -76,6 +76,15 @@ export default async function MemberDetailPage({
       icon: <BadgeCheck className="size-4" />,
     },
     { label: "Membership ID", value: member.membership_id, icon: <CreditCard className="size-4" /> },
+    {
+      label: "Verification code",
+      value: member.verify_code ? (
+        <span className="font-mono tracking-[0.25em]">{member.verify_code}</span>
+      ) : (
+        "—"
+      ),
+      icon: <ShieldCheck className="size-4" />,
+    },
     { label: "Email", value: member.email, icon: <Mail className="size-4" /> },
     { label: "Phone", value: member.phone_number, icon: <Phone className="size-4" /> },
     { label: "Payment date", value: formatDate(member.payment_date), icon: <CalendarDays className="size-4" /> },

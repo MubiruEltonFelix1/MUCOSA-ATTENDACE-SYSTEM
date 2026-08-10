@@ -19,6 +19,7 @@ export async function buildCardData(
     | "membership_year"
     | "payment_date"
     | "status"
+    | "verify_code"
   >,
   settings: AppSettings
 ): Promise<CardData> {
@@ -32,6 +33,7 @@ export async function buildCardData(
     membershipYear: member.membership_year,
     paymentDate: member.payment_date,
     status: member.status,
+    verifyCode: member.verify_code ?? null,
     qrContent: verifyUrl(member.membership_id),
     template: settings.card_template,
     accentColor: settings.accent_color,

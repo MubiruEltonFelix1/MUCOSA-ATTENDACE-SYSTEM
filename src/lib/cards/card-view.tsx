@@ -14,6 +14,7 @@ export interface CardData {
   membershipYear: number;
   paymentDate: string; // YYYY-MM-DD
   status: "active" | "inactive";
+  verifyCode: string | null;
   qrContent: string;
   template: "modern" | "classic";
   accentColor: string;
@@ -122,7 +123,7 @@ export function CardView({ data, qrUri, logoUri }: CardViewProps) {
           position: "absolute",
           left: 410,
           top: 165,
-          maxWidth: 1250,
+          maxWidth: 900,
           fontSize: 62,
           fontWeight: 800,
           color: fg,
@@ -146,6 +147,25 @@ export function CardView({ data, qrUri, logoUri }: CardViewProps) {
         }}
       >
         Membership Card
+      </div>
+
+      {/* Verification code — printed on the card AND shown on the verify
+          page. Not part of the QR, so a copied QR alone never matches. */}
+      <div
+        style={{
+          position: "absolute",
+          left: 1450,
+          top: 150,
+          display: "flex",
+          flexDirection: "column",
+        }}
+      >
+        <div style={{ fontSize: 20, fontWeight: 600, letterSpacing: "4px", textTransform: "uppercase", color: muted }}>
+          Verify Code
+        </div>
+        <div style={{ marginTop: 14, fontSize: 58, fontWeight: 800, letterSpacing: "8px", color: accent }}>
+          {data.verifyCode || "------"}
+        </div>
       </div>
 
       {/* Divider */}

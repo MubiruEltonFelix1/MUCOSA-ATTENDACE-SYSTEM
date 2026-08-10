@@ -115,37 +115,13 @@ export async function resetAllTestData(): Promise<SettingsResult> {
     return { ok: false, error: "Only the super admin can reset test data." };
   }
 
-  const { error: delReceipts } = await supabase
-    .from("receipts")
-    .delete()
-    .gte("created_at", "1970-01-01T00:00:00Z");
-  if (delReceipts) return { ok: false, error: delReceipts.message };
-
-  const { error: delError } = await supabase
-    .from("members")
-    .delete()
-    .gte("created_at", "1970-01-01T00:00:00Z");
-  if (delError) return { ok: false, error: delError.message };
-
-  const { error: delRequests } = await supabase
-    .from("delete_requests")
-    .delete()
-    .gte("created_at", "1970-01-01T00:00:00Z");
-  if (delRequests) return { ok: false, error: delRequests.message };
-
-  const { error: rpcError } = await supabase.rpc("reset_membership_counters");
+  // One atomic RPC call — bypasses PostgREST's "DELETE requires a WHERE
+  // clause" guard entirely (RPCs are POST requests, not table DELETEs).
+  const { error: rpcError } = await supabase.rpc("reset_all_test_data");
   if (rpcError) {
     return {
       ok: false,
-      error: `${rpcError.message} — run migration 004 (reset_membership_counters) in the SQL editor.`,
-    };
-  }
-
-  const { error: rpc2Error } = await supabase.rpc("reset_receipt_counters");
-  if (rpc2Error) {
-    return {
-      ok: false,
-      error: `${rpc2Error.message} — run migration 010 (reset_receipt_counters) in the SQL editor.`,
+      error: `${rpcError.message} — run migration 012 (reset_all_test_data) in the SQL editor.`,
     };
   }
 

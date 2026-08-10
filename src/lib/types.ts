@@ -11,6 +11,7 @@ export interface Member {
   membership_year: number;
   status: MemberStatus;
   card_generated_at: string | null;
+  verify_code: string | null;
   created_at: string;
   updated_at: string;
 }

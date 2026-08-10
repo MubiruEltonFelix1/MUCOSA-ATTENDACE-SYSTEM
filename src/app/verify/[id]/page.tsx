@@ -17,6 +17,7 @@ interface VerifyResult {
   membership_id: string | null;
   payment_date: string | null;
   status: string | null;
+  verify_code: string | null;
 }
 
 export default async function VerifyPage({
@@ -107,10 +108,26 @@ export default async function VerifyPage({
               </div>
             </div>
 
-            <div className="mt-6 divide-y divide-border rounded-xl border border-border">
+            <div className="mt-6 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3">
+              <p className="text-sm font-medium text-amber-700 dark:text-amber-400">
+                Check before accepting this card
+              </p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                The name and the 6-character code below must match the card
+                being presented. If either differs, the card is forged.
+              </p>
+            </div>
+
+            <div className="mt-4 divide-y divide-border rounded-xl border border-border">
               <div className="flex items-center justify-between gap-4 px-4 py-3">
                 <span className="text-sm text-muted-foreground">Name</span>
                 <span className="text-sm font-semibold">{result.full_name}</span>
+              </div>
+              <div className="flex items-center justify-between gap-4 px-4 py-3">
+                <span className="text-sm text-muted-foreground">Verify Code</span>
+                <span className="rounded-lg bg-primary/10 px-3 py-1 font-mono text-lg font-bold tracking-[0.3em] text-primary">
+                  {result.verify_code ?? "------"}
+                </span>
               </div>
               <div className="flex items-center justify-between gap-4 px-4 py-3">
                 <span className="text-sm text-muted-foreground">Registration No.</span>
