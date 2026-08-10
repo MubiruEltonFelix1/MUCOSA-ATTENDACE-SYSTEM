@@ -9,6 +9,7 @@ import { createMember, updateMember } from "@/app/(dashboard)/members/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 interface MemberFormValues {
@@ -18,6 +19,8 @@ interface MemberFormValues {
   phone_number: string;
   payment_date?: string;
   status?: "active" | "inactive";
+  fee_exempt?: boolean;
+  fee_exempt_reason?: string | null;
 }
 
 interface MemberFormProps {
@@ -39,6 +42,8 @@ export function MemberForm({ mode, memberId, initialValues, onSuccess }: MemberF
       phone_number: "",
       payment_date: new Date().toISOString().slice(0, 10),
       status: "active",
+      fee_exempt: false,
+      fee_exempt_reason: null,
     }
   );
   const [submitMode, setSubmitMode] = useState<"save" | "save_and_email">("save");
@@ -67,6 +72,8 @@ export function MemberForm({ mode, memberId, initialValues, onSuccess }: MemberF
           ...base,
           payment_date: values.payment_date ?? new Date().toISOString().slice(0, 10),
           status: values.status ?? "active",
+          fee_exempt: values.fee_exempt ?? false,
+          fee_exempt_reason: values.fee_exempt_reason ?? null,
         });
         if (!result.ok) {
           setError(result.error ?? "Failed to save changes.");
@@ -175,6 +182,33 @@ export function MemberForm({ mode, memberId, initialValues, onSuccess }: MemberF
                 </SelectContent>
               </Select>
             </div>
+
+            <div className="flex items-center justify-between gap-4 rounded-lg border border-border px-3 py-2.5 sm:col-span-2">
+              <div>
+                <Label htmlFor="fee_exempt">Fee exempt</Label>
+                <p className="text-xs text-muted-foreground">
+                  Executives, patrons and honorary members are not charged the
+                  membership fee.
+                </p>
+              </div>
+              <Switch
+                id="fee_exempt"
+                checked={values.fee_exempt ?? false}
+                onCheckedChange={(v) => set("fee_exempt", v)}
+              />
+            </div>
+
+            {values.fee_exempt && (
+              <div className="space-y-2 sm:col-span-2">
+                <Label htmlFor="fee_exempt_reason">Exemption reason</Label>
+                <Input
+                  id="fee_exempt_reason"
+                  placeholder="e.g. Executive member, Patron, Honorary"
+                  value={values.fee_exempt_reason ?? ""}
+                  onChange={(e) => set("fee_exempt_reason", e.target.value)}
+                />
+              </div>
+            )}
           </>
         )}
       </div>

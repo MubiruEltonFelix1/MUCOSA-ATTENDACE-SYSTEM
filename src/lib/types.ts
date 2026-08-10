@@ -12,6 +12,8 @@ export interface Member {
   status: MemberStatus;
   card_generated_at: string | null;
   verify_code: string | null;
+  fee_exempt: boolean;
+  fee_exempt_reason: string | null;
   created_at: string;
   updated_at: string;
 }

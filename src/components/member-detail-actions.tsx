@@ -146,6 +146,8 @@ export function MemberDetailActions({ member }: MemberDetailActionsProps) {
               phone_number: member.phone_number,
               payment_date: member.payment_date,
               status: member.status,
+              fee_exempt: member.fee_exempt,
+              fee_exempt_reason: member.fee_exempt_reason,
             }}
             onSuccess={() => setEditOpen(false)}
           />

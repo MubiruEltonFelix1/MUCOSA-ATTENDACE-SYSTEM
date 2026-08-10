@@ -26,6 +26,13 @@ export const memberUpdateSchema = memberSchema.extend({
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, "Payment date must be a valid date."),
   status: z.enum(["active", "inactive"]),
+  fee_exempt: z.boolean(),
+  fee_exempt_reason: z
+    .string()
+    .trim()
+    .max(120)
+    .transform((v) => (v === "" ? null : v))
+    .nullable(),
 });
 
 export const settingsSchema = z.object({

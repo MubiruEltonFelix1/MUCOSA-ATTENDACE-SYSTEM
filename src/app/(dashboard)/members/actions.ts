@@ -125,6 +125,8 @@ export async function updateMember(
     phone_number: string;
     payment_date: string;
     status: "active" | "inactive";
+    fee_exempt: boolean;
+    fee_exempt_reason: string | null;
   }
 ): Promise<ActionResult> {
   const supabase = await createClient();
@@ -159,6 +161,8 @@ export async function updateMember(
       phone_number: data.phone_number,
       payment_date: data.payment_date,
       status: data.status,
+      fee_exempt: data.fee_exempt,
+      fee_exempt_reason: data.fee_exempt_reason,
     })
     .eq("id", id);
 

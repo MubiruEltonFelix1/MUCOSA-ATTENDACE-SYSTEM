@@ -7,6 +7,7 @@ import type { Member } from "@/lib/types";
 import { formatDate } from "@/lib/utils";
 import { deleteMember, resendMemberEmail } from "@/app/(dashboard)/members/actions";
 import { MemberStatusBadge } from "@/components/member-status-badge";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
@@ -172,6 +173,14 @@ export function MembersTable({ members }: MembersTableProps) {
                 <div className="flex items-center gap-2">
                   <span className="font-medium">{m.full_name}</span>
                   <MemberStatusBadge status={m.status} />
+                  {m.fee_exempt && (
+                    <Badge
+                      variant="outline"
+                      className="shrink-0 bg-sky-500/10 text-sky-700 dark:text-sky-400"
+                    >
+                      {m.fee_exempt_reason || "Fee exempt"}
+                    </Badge>
+                  )}
                 </div>
               </TableCell>
               <TableCell className="text-muted-foreground">{m.registration_number}</TableCell>

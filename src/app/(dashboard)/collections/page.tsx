@@ -59,7 +59,7 @@ export default async function CollectionsPage() {
     <>
       <PageHeader
         title="Collections"
-        description="How much the association has collected, by receipt — reconciliation for the finance secretary."
+        description="How much the association has collected, by receipt — reconciliation for the finance secretary. Counts only money actually recorded: fee-exempt members (executives, patrons, honorary) are not charged."
       />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">

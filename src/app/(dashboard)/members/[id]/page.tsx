@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { ArrowLeft, BadgeCheck, CalendarDays, CreditCard, Mail, Phone, ReceiptText, ShieldCheck, UserRound } from "lucide-react";
+import { ArrowLeft, BadgeCheck, CalendarDays, Coins, CreditCard, Mail, Phone, ReceiptText, ShieldCheck, UserRound } from "lucide-react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { getSettings } from "@/lib/settings";
@@ -84,6 +84,17 @@ export default async function MemberDetailPage({
         "—"
       ),
       icon: <ShieldCheck className="size-4" />,
+    },
+    {
+      label: "Fee status",
+      value: member.fee_exempt ? (
+        <span className="font-medium text-sky-700 dark:text-sky-400">
+          Fee exempt — {member.fee_exempt_reason || "not specified"}
+        </span>
+      ) : (
+        "Standard"
+      ),
+      icon: <Coins className="size-4" />,
     },
     { label: "Email", value: member.email, icon: <Mail className="size-4" /> },
     { label: "Phone", value: member.phone_number, icon: <Phone className="size-4" /> },

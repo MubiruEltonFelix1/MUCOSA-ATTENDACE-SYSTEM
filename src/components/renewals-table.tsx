@@ -126,7 +126,16 @@ export function RenewalsTable({ members, nextYear, dueCount }: RenewalsTableProp
           <TableBody>
             {members.map((m) => (
               <TableRow key={m.id}>
-                <TableCell className="font-medium">{m.full_name}</TableCell>
+                <TableCell>
+                  <div className="flex items-center gap-2">
+                    <span className="font-medium">{m.full_name}</span>
+                    {m.fee_exempt && (
+                      <span className="shrink-0 rounded-md bg-sky-500/10 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-sky-700 dark:text-sky-400">
+                        {m.fee_exempt_reason || "Exempt"}
+                      </span>
+                    )}
+                  </div>
+                </TableCell>
                 <TableCell className="font-mono text-xs">{m.membership_id}</TableCell>
                 <TableCell className="text-muted-foreground">{m.registration_number}</TableCell>
                 <TableCell>
