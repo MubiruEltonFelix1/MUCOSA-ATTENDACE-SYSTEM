@@ -1,10 +1,9 @@
 -- ============================================================
 -- 012: Atomic test-data reset
--- reset_all_test_data() clears receipts, members, pending
--- deletion requests and BOTH numbering counters in one
--- transaction. RPC calls bypass PostgREST's "DELETE requires a
--- WHERE clause" guard entirely, so the Testing panel reset is
--- immune to that error.
+-- reset_all_test_data() clears receipts, members, email history,
+-- pending deletion requests and BOTH numbering counters in one
+-- transaction — using TRUNCATE, not DELETE, so no "DELETE
+-- requires a WHERE clause" guard can ever interfere.
 -- Run this in the Supabase SQL Editor. Safe to run repeatedly.
 -- ============================================================
 
@@ -15,11 +14,13 @@ security definer
 set search_path = public
 as $$
 begin
-  delete from public.receipts;
-  delete from public.members;
-  delete from public.delete_requests;
-  delete from public.membership_counters;
-  delete from public.receipt_counters;
+  truncate table
+    public.receipts,
+    public.members,
+    public.email_history,
+    public.delete_requests,
+    public.membership_counters,
+    public.receipt_counters;
 end;
 $$;
 

@@ -115,13 +115,13 @@ export async function resetAllTestData(): Promise<SettingsResult> {
     return { ok: false, error: "Only the super admin can reset test data." };
   }
 
-  // One atomic RPC call — bypasses PostgREST's "DELETE requires a WHERE
-  // clause" guard entirely (RPCs are POST requests, not table DELETEs).
+  // One atomic RPC call — uses TRUNCATE internally, so no DELETE
+  // "WHERE clause" guard can ever interfere.
   const { error: rpcError } = await supabase.rpc("reset_all_test_data");
   if (rpcError) {
     return {
       ok: false,
-      error: `${rpcError.message} — run migration 012 (reset_all_test_data) in the SQL editor.`,
+      error: `${rpcError.message} — re-run migration 012 (reset_all_test_data) in the SQL editor.`,
     };
   }
 
