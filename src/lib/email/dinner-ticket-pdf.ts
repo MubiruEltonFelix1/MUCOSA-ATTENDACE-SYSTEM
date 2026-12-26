@@ -1,6 +1,6 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont } from "pdf-lib";
 
-export type TicketArt = { guestName:string; ticketNumber:string; ticketType:string; guestIndex:number; qrDataUri:string; test?:boolean };
+export type TicketArt = { guestName:string; ticketNumber:string; ticketType:string; guestIndex:number; bookingShortId?:string; qrDataUri:string; test?:boolean };
 const dark=rgb(.055,.059,.052), gold=rgb(.79,.66,.40), muted=rgb(.65,.62,.54), cream=rgb(.97,.94,.87), panel=rgb(.10,.10,.085);
 function printable(text:string,font:PDFFont){
   // Standard PDF fonts cover Latin names. Preserve full name in the email if a glyph is unsupported.
@@ -37,9 +37,10 @@ export async function renderDinnerTicket(data:TicketArt){
   center("VENUE TO BE CONFIRMED",456,8.5,sans,muted);
   line(65,439,355,439,rgb(.41,.34,.21));
   center("ADMIT ONE  /  "+data.ticketType.toUpperCase(),417,9,bold,gold);
-  center(data.guestName,390,24,serif,cream,340);
-  center("GUEST "+data.guestIndex+"  |  TICKET NUMBER",366,8.5,sans,muted);
-  center(data.ticketNumber,348,11,mono,cream,350);
+  center(data.guestName,395,24,serif,cream,340);
+  center("GUEST "+data.guestIndex+"  |  TICKET NUMBER",375,8.5,sans,muted);
+  center(data.ticketNumber,358,11,mono,cream,350);
+  if(data.bookingShortId)center("BOOK SEATS: "+data.bookingShortId,339,11,bold,gold);
   // Clean perforation and white QR area for reliable phone and door scans.
   page.drawRectangle({x:30,y:46,width:360,height:282,color:panel});
   for(let x=32;x<390;x+=8)line(x,328,Math.min(x+4,390),328,gold,.6);

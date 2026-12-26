@@ -46,9 +46,12 @@ export async function POST(request: NextRequest) {
   const hashCode=(challenge:string,code:string)=>createHmac("sha256",cfg.secret).update(challenge+":"+code).digest("hex");
   try {
     if(input.action==="request") {
-      if(typeof input.reference!=="string" || !uuidPattern.test(input.reference)) return reply(request,{error:"Enter your booking reference."},400);
+      if(typeof input.reference!=="string" || input.reference.length>48) return reply(request,{error:"Enter your short booking ID or full reference."},400);
+      const reference=input.reference.trim(), isLong=uuidPattern.test(reference);
+      const short=reference.toUpperCase().replace(/[\s-]+/g,"");
+      if(!isLong&&!/^[2-9A-HJ-NP-Z]{8}$/.test(short))return reply(request,{error:"Enter your 8-character booking ID or full reference."},400);
       const challenge=randomUUID(), code=randomInt(0,100000000).toString().padStart(8,"0");
-      const {data:email,error}=await db.rpc("dinner_otp_request",{p_reference:input.reference,p_challenge:challenge,p_hash:hashCode(challenge,code)});
+      const {data:email,error}=isLong?await db.rpc("dinner_otp_request",{p_reference:reference,p_challenge:challenge,p_hash:hashCode(challenge,code)}):await db.rpc("dinner_otp_request_short",{p_short:short,p_challenge:challenge,p_hash:hashCode(challenge,code)});
       if(error) return reply(request,{error:"Verification is temporarily unavailable."},503);
       if(email) {
         const resend=new Resend(process.env.RESEND_API_KEY);

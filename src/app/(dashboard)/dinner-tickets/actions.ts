@@ -6,7 +6,7 @@ import { generateReceiptFiles } from "@/lib/receipts/generate";
 import type { Receipt } from "@/lib/types";
 import { renderDinnerTicket } from "@/lib/email/dinner-ticket-pdf";
 import { randomUUID } from "node:crypto";
-import { sendDinnerMail, type DinnerMail } from "@/lib/email/dinner";
+import { sendDinnerMail, sendShortBookingId, type DinnerMail } from "@/lib/email/dinner";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentAdmin, isSuperAdmin } from "@/lib/admins";
 import { dinnerTypes, dinnerToken, dinnerPrefix, uuidPattern, type DinnerTicket, type DinnerType, type DinnerScan, type DinnerPrintBatch, type DinnerSaleInput } from "@/lib/dinner";
@@ -43,7 +43,7 @@ export async function downloadDinnerTicketPdf(ticketId:string,guestId:string){
   const {tickets,error}=await listDinnerTickets();const ticket=tickets.find(t=>t.id===ticketId&&!t.revoked_at);const guest=ticket?.guests.find(g=>g.id===guestId);
   if(error||!ticket||!guest)return {error:"Active ticket not found."};
   const qr=await generateQrDataUri(dinnerPrefix+guest.scan_token);
-  const pdf=await renderDinnerTicket({guestName:guest.guest_name,ticketNumber:ticket.print_number??ticket.receipt_number,ticketType:dinnerTypes[ticket.ticket_type].label,guestIndex:guest.guest_index,qrDataUri:qr});
+  const pdf=await renderDinnerTicket({guestName:guest.guest_name,ticketNumber:ticket.print_number??ticket.receipt_number,ticketType:dinnerTypes[ticket.ticket_type].label,guestIndex:guest.guest_index,qrDataUri:qr,bookingShortId:ticket.booking_short_id});
   return {pdf:Buffer.from(pdf).toString("base64")};
 }
 export async function dinnerQr(token: string) {
@@ -101,6 +101,7 @@ export async function sendDinnerEmails(ticketId:string){
     let delivered=false;
     try{
       const mail=data as DinnerMail;
+      mail.booking_short_id=ticket.booking_short_id;
       if(!guest){
         const {data:receipt,error:receiptError}=await supabase.from("receipts").select("*").eq("id",ticket.receipt_id).single();
         if(receiptError||!receipt)throw new Error("Receipt unavailable.");
@@ -119,6 +120,16 @@ export async function sendDinnerEmails(ticketId:string){
 export async function sendDinnerTestEmail(email:string){
   if(!isSuperAdmin(await getCurrentAdmin()))return {error:"Not authorized."};
   if(typeof email!=="string"||email.length>254||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim()))return {error:"Enter a valid email."};
-  try{await sendDinnerMail({email:email.trim(),ticket_type:"single",print_number:"TEST-ONLY",guest_name:"Sample guest",scan_token:randomUUID()},"dinner2027/test/"+randomUUID(),true);return {ok:true};}
+  try{await sendDinnerMail({email:email.trim(),ticket_type:"single",print_number:"TEST-ONLY",guest_name:"Sample guest",booking_short_id:"TEST-ONLY",scan_token:randomUUID()},"dinner2027/test/"+randomUUID(),true);return {ok:true};}
   catch{return {error:"Test email was not accepted. Check Resend and EMAIL_FROM settings."};}
+}
+
+
+export async function emailDinnerShortId(ticketId:string){
+  if(!isSuperAdmin(await getCurrentAdmin())||typeof ticketId!=="string"||!uuidPattern.test(ticketId))return {error:"Not authorized."};
+  const {tickets,error}=await listDinnerTickets();
+  const ticket=tickets.find(t=>t.id===ticketId&&!t.revoked_at);
+  if(error||!ticket?.booking_email||!ticket.booking_short_id)return {error:"Active ticket and payer email required."};
+  try{await sendShortBookingId(ticket.booking_email,ticket.booking_short_id,ticket.booking_reference,ticket.print_number??ticket.receipt_number,"dinner2027/short-id/"+ticket.id);return {ok:true};}
+  catch{return {error:"Email provider did not accept the short ID message."};}
 }
