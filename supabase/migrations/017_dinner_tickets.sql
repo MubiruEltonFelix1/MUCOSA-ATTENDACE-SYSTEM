@@ -90,7 +90,7 @@ begin
  if exists(select 1 from public.dinner_tickets where receipt_id=v_receipt.id) then raise exception 'This receipt has already issued a dinner ticket.'; end if;
  select coalesce(sum(t.seat_count),0)::integer into v_used from public.dinner_tickets t
  where t.event_year=2027 and t.revoked_at is null and (t.ticket_type='lecturer')=(p_type='lecturer');
- if v_used+v_count > case when p_type='lecturer' then v_event.vip_capacity else v_event.guest_capacity end then raise exception 'Not enough remaining admission capacity.'; end if;
+ if v_used+v_count > (case when p_type='lecturer' then v_event.vip_capacity else v_event.guest_capacity end) then raise exception 'Not enough remaining admission capacity.'; end if;
  insert into public.dinner_tickets(event_year,receipt_id,receipt_number,ticket_type,seat_count,amount_ugx,issued_by)
  values(2027,v_receipt.id,v_receipt.receipt_number,p_type,v_count,v_price,v_actor) returning id into v_ticket;
  for v_guest in select value from jsonb_array_elements(p_guests) loop

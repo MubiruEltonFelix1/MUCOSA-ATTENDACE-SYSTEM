@@ -9,6 +9,8 @@ const AUTH_PREFIXES = ["/login", "/forgot-password", "/update-password", "/setup
  * users away from protected areas and authenticated users away from auth pages.
  */
 export async function proxy(request: NextRequest) {
+  // This route has its own guest verification and server-only RPC checks.
+  if (request.nextUrl.pathname === "/api/dinner-public") return NextResponse.next({ request });
   // Supabase not configured yet — skip session handling so the setup/login
   // screens can render their friendly configuration messages.
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
