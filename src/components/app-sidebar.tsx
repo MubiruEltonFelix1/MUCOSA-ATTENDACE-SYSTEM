@@ -10,6 +10,7 @@ import {
   Menu,
   Moon,
   Receipt,
+  Ticket,
   RefreshCcw,
   ScanLine,
   ScrollText,
@@ -33,6 +34,7 @@ const BASE_NAV = [
   { href: "/scan", label: "Scan card", icon: ScanLine },
   { href: "/members", label: "Members", icon: Users },
   { href: "/receipts", label: "Receipts", icon: Receipt },
+  { href: "/dinner-tickets", label: "Dinner Tickets", icon: Ticket },
   { href: "/renewals", label: "Renewals", icon: RefreshCcw },
   { href: "/collections", label: "Collections", icon: Wallet },
   { href: "/analytics", label: "Analytics", icon: BarChart3 },
@@ -196,7 +198,7 @@ export function AppSidebar({
         </Button>
       </div>
 
-      <div className="flex-1 px-2">
+      <div className="min-h-0 flex-1 overflow-y-auto px-2">
         <NavLinks items={navItems} />
       </div>
 
@@ -239,3 +241,4 @@ export function AppSidebar({
     </>
   );
 }
+

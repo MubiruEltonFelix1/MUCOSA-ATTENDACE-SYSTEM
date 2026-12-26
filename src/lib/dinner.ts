@@ -1,0 +1,18 @@
+export const dinnerTypes = {
+  single: { label: "Single", seats: 1, price: 65000 },
+  couple: { label: "Couple", seats: 2, price: 120000 },
+  lecturer: { label: "Lecturer / VIP", seats: 1, price: 100000 },
+  table: { label: "Full table", seats: 8, price: null },
+} as const;
+export type DinnerType = keyof typeof dinnerTypes;
+export const dinnerPrefix = "MUCOSA-DINNER-2027:";
+export const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export function dinnerToken(raw: string): string | null {
+  const value = raw.trim();
+  if (!value.startsWith(dinnerPrefix)) return null;
+  const token = value.slice(dinnerPrefix.length);
+  return uuidPattern.test(token) ? token : null;
+}
+export type DinnerGuest = { id: string; guest_index: number; guest_name: string; guest_ref: string; scan_token: string; table_number: number | null; seat_number: number | null; checked_in_at: string | null };
+export type DinnerTicket = { id: string; receipt_number: string; ticket_type: DinnerType; seat_count: number; booking_reference: string; issued_at: string; revoked_at: string | null; guests: DinnerGuest[] };
+export type DinnerScan = { status: "invalid" | "revoked" | "already_used" | "unassigned" | "not_event_day" | "admitted" | "valid"; guest_name?: string; guest_ref?: string; ticket_type?: DinnerType; table_number?: number | null; seat_number?: number | null; checked_in_at?: string | null };

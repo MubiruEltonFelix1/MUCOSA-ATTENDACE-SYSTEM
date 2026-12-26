@@ -1,7 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
-const PROTECTED_PREFIXES = ["/dashboard", "/scan", "/members", "/receipts", "/renewals", "/collections", "/analytics", "/settings", "/admins", "/audit", "/api"];
+const PROTECTED_PREFIXES = ["/dashboard", "/dinner-tickets", "/scan", "/members", "/receipts", "/renewals", "/collections", "/analytics", "/settings", "/admins", "/audit", "/api"];
 const AUTH_PREFIXES = ["/login", "/forgot-password", "/update-password", "/setup"];
 
 /**
@@ -71,3 +71,4 @@ export const config = {
     "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };
+

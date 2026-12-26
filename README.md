@@ -159,3 +159,8 @@ whitelisted fields.
 - Membership IDs are immutable after creation; the registration number is unique.
 - Card generation embeds the Inter font and your logo directly, so cards look
   identical on every platform.
+
+## MUCOSA Dinner 2027
+
+A separate administrator-only **Dinner Tickets** page lives at `/dinner-tickets`. Apply `supabase/migrations/017_dinner_tickets.sql` in a staging project before applying to production. Super administrators may issue/revoke dinner tickets only against an existing official dinner receipt of the exact configured UGX amount. Each ticket has separate random admission credentials per guest and a booking reference for future integration. Active admins can inspect QR codes and confirm identity before check-in; database rules reject revoked, already admitted, unassigned or early passes. The public dinner website is not connected to this database yet; do not use its demo reservations as live bookings. Full-table issuance remains disabled until pricing is approved and its UI is deliberately enabled. No public QR verification or guest PII endpoint is added. The receipt linked to an issued dinner ticket cannot be deleted; revoke/reconciliation must be explicitly designed before a refund workflow is used. Revoked guest references stay reserved until a controlled reissue/transfer workflow exists. Do not use production for testing or reset receipts with issued dinner tickets. The scanner requires internet and staff must compare a trusted university ID or agreed guest reference; QR possession alone does not prove identity. Never store national ID numbers as guest references.
+
