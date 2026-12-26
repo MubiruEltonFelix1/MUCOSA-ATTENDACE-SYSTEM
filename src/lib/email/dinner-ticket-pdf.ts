@@ -1,6 +1,6 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont } from "pdf-lib";
 
-export type TicketArt = { guestName:string; ticketNumber:string; ticketType:string; guestIndex:number; bookingShortId?:string; qrDataUri:string; test?:boolean };
+export type TicketArt = { guestName:string; ticketNumber:string; ticketType:string; guestIndex:number; bookingShortId?:string; bookingPileId?:string; qrDataUri:string; test?:boolean };
 const dark=rgb(.055,.059,.052), gold=rgb(.79,.66,.40), muted=rgb(.65,.62,.54), cream=rgb(.97,.94,.87), panel=rgb(.10,.10,.085);
 function printable(text:string,font:PDFFont){
   // Standard PDF fonts cover Latin names. Preserve full name in the email if a glyph is unsupported.
@@ -27,10 +27,14 @@ export async function renderDinnerTicket(data:TicketArt){
   for(const [x,y,sx,sy] of [[29,661,1,-1],[391,661,-1,-1],[29,29,1,1],[391,29,-1,1]]){
     line(x,y,x+sx*27,y,gold,1.3);line(x,y,x,y+sy*27,gold,1.3);
   }
-  page.drawCircle({x:210,y:630,size:19,borderColor:gold,borderWidth:.8});
-  center("M",619,28,serif,gold);
-  center("M U C O S A",595,10,bold,gold);
-  center("ANNUAL DINNER",577,10,sans,muted);
+  if(data.bookingPileId){
+    page.drawRectangle({x:100,y:642,width:220,height:23,color:gold});
+    center(data.bookingPileId,650,14,bold,dark,208);
+  }
+  page.drawCircle({x:210,y:data.bookingPileId?615:630,size:19,borderColor:gold,borderWidth:.8});
+  center("M",data.bookingPileId?604:619,28,serif,gold);
+  center("M U C O S A",data.bookingPileId?579:595,10,bold,gold);
+  center("ANNUAL DINNER",data.bookingPileId?562:577,10,sans,muted);
   center("An evening to",537,32,serif);
   center("remember.",503,35,serif,gold);
   center("SATURDAY, 10 APRIL 2027",475,10,bold,cream);
@@ -40,7 +44,7 @@ export async function renderDinnerTicket(data:TicketArt){
   center(data.guestName,395,24,serif,cream,340);
   center("GUEST "+data.guestIndex+"  |  TICKET NUMBER",375,8.5,sans,muted);
   center(data.ticketNumber,358,11,mono,cream,350);
-  if(data.bookingShortId)center("BOOK SEATS: "+data.bookingShortId,339,11,bold,gold);
+  if(data.bookingShortId)center((data.bookingPileId?"ALTERNATE ID: ":"BOOK SEATS: ")+data.bookingShortId,339,11,bold,gold);
   // Clean perforation and white QR area for reliable phone and door scans.
   page.drawRectangle({x:30,y:46,width:360,height:282,color:panel});
   for(let x=32;x<390;x+=8)line(x,328,Math.min(x+4,390),328,gold,.6);

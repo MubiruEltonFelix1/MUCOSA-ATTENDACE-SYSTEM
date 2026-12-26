@@ -184,3 +184,6 @@ The payer receives the official receipt PDF from the existing receipt generator 
 
 ### Short booking ID (022)
 Every order now also has an eight-character, random, unique booking ID (formatted like `AB3D-7K9M`) in addition to its original physical ticket number, full UUID booking reference and individual QR credentials. Existing orders are backfilled without changing their existing credentials. Both booking aliases use the same email OTP challenge, limits and session. The shorter ID is included in guest PDFs and payer emails; administrators can copy it or email it separately to a payer of an already issued ticket, without creating another receipt or ticket.
+
+### Physical pile code (023)
+Each printed stock number receives a permanent pile code, for example `AB2-URFS-1`: six random characters, ticket-type suffix S (single), C (couple), V (lecturer/VIP) or T (table), and a sequence beginning at 1 for that ticket type. Stock is sorted/allocated in ascending pile sequence. Voided positions are never reused. The code appears prominently at the top of virtual and physical ticket PDFs, in CSV exports and email. Historical issued/printed numbers are backfilled without changing their earlier UUID, short ID, print number or QR; all three booking aliases share the same OTP verification.

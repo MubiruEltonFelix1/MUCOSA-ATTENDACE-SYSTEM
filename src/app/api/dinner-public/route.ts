@@ -49,9 +49,10 @@ export async function POST(request: NextRequest) {
       if(typeof input.reference!=="string" || input.reference.length>48) return reply(request,{error:"Enter your short booking ID or full reference."},400);
       const reference=input.reference.trim(), isLong=uuidPattern.test(reference);
       const short=reference.toUpperCase().replace(/[\s-]+/g,"");
-      if(!isLong&&!/^[2-9A-HJ-NP-Z]{8}$/.test(short))return reply(request,{error:"Enter your 8-character booking ID or full reference."},400);
+      const isPile=/^[2-9A-HJ-NP-Z]{6}[SCTV][1-9][0-9]{0,8}$/.test(short);
+      if(!isLong&&!isPile&&!/^[2-9A-HJ-NP-Z]{8}$/.test(short))return reply(request,{error:"Enter the booking ID on your ticket or full reference."},400);
       const challenge=randomUUID(), code=randomInt(0,100000000).toString().padStart(8,"0");
-      const {data:email,error}=isLong?await db.rpc("dinner_otp_request",{p_reference:reference,p_challenge:challenge,p_hash:hashCode(challenge,code)}):await db.rpc("dinner_otp_request_short",{p_short:short,p_challenge:challenge,p_hash:hashCode(challenge,code)});
+      const {data:email,error}=isLong?await db.rpc("dinner_otp_request",{p_reference:reference,p_challenge:challenge,p_hash:hashCode(challenge,code)}):isPile?await db.rpc("dinner_otp_request_pile",{p_pile:short,p_challenge:challenge,p_hash:hashCode(challenge,code)}):await db.rpc("dinner_otp_request_short",{p_short:short,p_challenge:challenge,p_hash:hashCode(challenge,code)});
       if(error) return reply(request,{error:"Verification is temporarily unavailable."},503);
       if(email) {
         const resend=new Resend(process.env.RESEND_API_KEY);
