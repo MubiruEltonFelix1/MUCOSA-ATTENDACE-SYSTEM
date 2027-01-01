@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { uuidPattern } from "@/lib/dinner";
+import { dinnerVerificationEmail } from "@/lib/email/dinner-layout";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -56,7 +57,7 @@ export async function POST(request: NextRequest) {
       if(error) return reply(request,{error:"Verification is temporarily unavailable."},503);
       if(email) {
         const resend=new Resend(process.env.RESEND_API_KEY);
-        const {error:sendError}=await resend.emails.send({from:process.env.EMAIL_FROM!,to:email,subject:"MUCOSA Dinner 2027 — booking verification",text:"Your seat booking verification code is "+code+". It expires in 10 minutes. Do not share this code. If you did not request it, ignore this message."});
+        const {error:sendError}=await resend.emails.send({from:process.env.EMAIL_FROM!,to:email,subject:"MUCOSA Dinner 2027 — booking verification",...dinnerVerificationEmail(code)});
         if(sendError) console.error("Dinner OTP email delivery failed");
       }
       return reply(request,{challenge,message:"If your booking reference is eligible, a code will be sent to the payer email. Check your inbox."});
