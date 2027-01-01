@@ -1,6 +1,6 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont } from "pdf-lib";
 
-export type TicketArt = { guestName:string; ticketNumber:string; ticketType:string; guestIndex:number; bookingShortId?:string; bookingPileId?:string; qrDataUri:string; test?:boolean };
+export type TicketArt = { guestName:string; ticketNumber:string; ticketType:string; guestIndex:number; bookingShortId?:string; bookingPileId?:string; qrDataUri:string; test?:boolean; table?:number; seat?:number };
 const dark=rgb(.055,.059,.052), gold=rgb(.79,.66,.40), muted=rgb(.65,.62,.54), cream=rgb(.97,.94,.87), panel=rgb(.10,.10,.085);
 function printable(text:string,font:PDFFont){
   // Standard PDF fonts cover Latin names. Preserve full name in the email if a glyph is unsupported.
@@ -55,7 +55,7 @@ export async function renderDinnerTicket(data:TicketArt){
   page.drawRectangle({x:127,y:125,width:166,height:166,color:rgb(1,1,1)});
   page.drawImage(qr,{x:135,y:133,width:150,height:150});
   center("Present this QR and your university ID.",105,10,sans,cream);
-  center("Seat reservation is confirmed separately.",89,9,sans,muted);
+  center(data.table&&data.seat?`TABLE ${String(data.table).padStart(2,"0")}  /  SEAT ${String(data.seat).padStart(2,"0")}`:"Seat reservation is confirmed separately.",89,10,bold,data.table?gold:muted);
   center("Do not share your individual QR.",74,9,sans,muted);
   center("MUCOSA 2027  /  ONE ADMISSION PER GUEST",38,8,sans,gold);
   return pdf.save();

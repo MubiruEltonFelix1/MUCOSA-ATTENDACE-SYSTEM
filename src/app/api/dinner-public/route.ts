@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { uuidPattern } from "@/lib/dinner";
+import { sendInvitation, type Invitation } from "@/lib/email/dinner-invitation";
 import { dinnerVerificationEmail } from "@/lib/email/dinner-layout";
 
 export const runtime = "nodejs";
@@ -62,6 +63,14 @@ export async function POST(request: NextRequest) {
       }
       return reply(request,{challenge,message:"If your booking reference is eligible, a code will be sent to the payer email. Check your inbox."});
     }
+    if(input.action==="magic") {
+      if(typeof input.token!=="string"||!tokenPattern.test(input.token))return reply(request,{error:"This link is invalid. Verify using your booking ID."},400);
+      const session=randomBytes(32).toString("hex");
+      const {data,error}=await db.rpc("dinner_magic_redeem",{p_hash:digest(input.token),p_session:digest(session)});
+      if(error)return reply(request,{error:"Verification is temporarily unavailable."},503);
+      if(!data)return reply(request,{error:"This link has expired or has already been used. Verify using your booking ID below."},401);
+      return reply(request,{session,ticket:data});
+    }
     if(input.action==="verify") {
       if(typeof input.challenge!=="string" || !uuidPattern.test(input.challenge) || typeof input.code!=="string" || !/^\d{8}$/.test(input.code)) return reply(request,{error:"Enter the eight-digit verification code."},400);
       const session=randomBytes(32).toString("hex");
@@ -79,10 +88,24 @@ export async function POST(request: NextRequest) {
       if(error) return reply(request,{error:"Could not hold these seats. Refresh availability and verify your ticket again if needed."},409);
       return reply(request,{expiresAt:data});
     }
+    async function confirmationEmail(){
+      const attempt=randomUUID();
+      const {data,error}=await db.rpc("dinner_confirmation_claim",{p_session:session,p_attempt:attempt});
+      if(error||!data)return false;
+      if(data.sent===true)return true;
+      let sent=false;
+      try{await sendInvitation(data as Invitation,true);sent=true;}catch{console.error("Dinner confirmation email failed");}
+      const result=await db.rpc("dinner_confirmation_result",{p_ticket:data.id,p_attempt:attempt,p_sent:sent});
+      return sent&&!result.error;
+    }
+    if(input.action==="confirmation-email")return reply(request,{emailSent:await confirmationEmail()});
     if(input.action==="confirm"){
-      const {data,error}=await db.rpc("dinner_confirm",{p_session:session});
+      const {data,error}=await db.rpc("dinner_confirm_and_queue",{p_session:session});
       if(error) return reply(request,{error:"Could not confirm your seats. Your hold may have expired."},409);
-      return reply(request,{assignments:data});
+      // Booking committed before email delivery; email failure does not undo it.
+      let emailSent=false;
+      try{emailSent=await confirmationEmail();}catch{console.error("Confirmation email retry required");}
+      return reply(request,{assignments:data,emailSent});
     }
     return reply(request,{error:"Unknown action."},400);
   } catch { return reply(request,{error:"Booking is temporarily unavailable."},503); }

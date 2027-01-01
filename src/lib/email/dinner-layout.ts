@@ -19,8 +19,8 @@ export function emailDetails(rows: [string,string][]) {
 export function emailNote(text: string) {
   return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:10px 0 0;background:#F1E9D7;border-left:3px solid ${gold};"><tr><td style="padding:13px 15px;font:13px/1.6 Arial,Helvetica,sans-serif;color:#544C39;">${e(text)}</td></tr></table>`;
 }
-export function emailBookingButton(label = "Book your seat") {
-  return `<table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="margin:8px 0 20px;"><tr><td align="center" bgcolor="${emerald}" style="border-radius:7px;"><a href="${bookingUrl}" style="display:block;padding:16px 18px;color:#FFFFFF;text-decoration:none;font:bold 15px/1.4 Arial,Helvetica,sans-serif;">${e(label)} &rarr;</a></td></tr></table>`;
+export function emailBookingButton(label = "Book your seat", url = bookingUrl) {
+  return `<table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="margin:8px 0 20px;"><tr><td align="center" bgcolor="${emerald}" style="border-radius:7px;"><a href="${e(url)}" style="display:block;padding:16px 18px;color:#FFFFFF;text-decoration:none;font:bold 15px/1.4 Arial,Helvetica,sans-serif;">${e(label)} &rarr;</a></td></tr></table>`;
 }
 export function emailQr() {
   return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 22px;background:#FFFFFF;border:1px solid #E3DDCF;border-radius:10px;"><tr><td align="center" style="padding:20px 12px;"><img src="cid:dinner-qr" alt="Individual admission QR code — also inside your attached ticket PDF" width="208" height="208" style="display:block;border:0;width:100%;max-width:208px;height:auto;margin:0 auto 12px;"/><p style="margin:0;font:bold 13px/1.5 Arial,Helvetica,sans-serif;color:${ink};">Your admission QR</p><p style="margin:5px 0 0;font:12px/1.5 Arial,Helvetica,sans-serif;color:#526255;">Keep it private. Present it at the entrance.</p></td></tr></table>`;
