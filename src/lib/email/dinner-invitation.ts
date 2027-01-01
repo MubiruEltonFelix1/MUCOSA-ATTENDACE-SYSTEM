@@ -11,7 +11,7 @@ export type Invitation={id:string;email:string;ticket_type:DinnerType;print_numb
 export async function privateBookingLink(id:string,purpose:"invitation"|"confirmation"){
   const secret=process.env.DINNER_OTP_SECRET, origin=process.env.DINNER_PUBLIC_ORIGIN;
   if(!secret||secret.length<32||!origin)throw new Error("Booking link configuration unavailable.");
-  const url=new URL(origin);
+  const url=new URL(origin==="https://mucosa-dinner-2027.vercel.app"?"https://mucosadinner.online":origin);
   if(url.protocol!=="https:")throw new Error("Invalid booking origin.");
   const token=createHmac("sha256",secret).update("mucosa-dinner-magic-v1:"+purpose+":"+id).digest("hex");
   const {data,error}=await createAdminClient().rpc("dinner_magic_issue",{p_ticket:id,p_hash:createHash("sha256").update(token).digest("hex"),p_purpose:purpose});
@@ -23,7 +23,7 @@ export async function privateBookingLink(id:string,purpose:"invitation"|"confirm
 export async function sendInvitation(data:Invitation,confirmed=false,test=false){
   if(!process.env.RESEND_API_KEY||!process.env.EMAIL_FROM)throw new Error("Email configuration unavailable.");
   if(!data.guests.length||(!confirmed&&!test&&!data.receipt_pdf))throw new Error("Missing admission or receipt.");
-  const link=test?"https://mucosa-dinner-2027.vercel.app/?returning=true#booking":await privateBookingLink(data.id,confirmed?"confirmation":"invitation");
+  const link=test?"https://mucosadinner.online/?returning=true#booking":await privateBookingLink(data.id,confirmed?"confirmation":"invitation");
   const type=dinnerTypes[data.ticket_type].label;
   const bookingId=data.booking_pile_id??data.booking_short_id??data.print_number;
   const passes=await Promise.all(data.guests.map(async g=>{

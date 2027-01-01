@@ -2,7 +2,7 @@
 export const escapeEmail = (value: string) => value.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c] ?? c));
 const e = escapeEmail;
 const gold = "#C9AD72", emerald = "#063B2B", ink = "#17352A", ivory = "#F7F2E7";
-const bookingUrl = "https://mucosa-dinner-2027.vercel.app/?returning=true#booking";
+const bookingUrl = "https://mucosadinner.online/?returning=true#booking";
 
 export function emailParagraph(text: string) {
   return `<p style="margin:0 0 18px;font:16px/1.65 Arial,Helvetica,sans-serif;color:#35483D;">${e(text)}</p>`;

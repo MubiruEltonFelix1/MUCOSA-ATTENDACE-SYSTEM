@@ -16,10 +16,15 @@ function config() {
   if (!origin || !secret || secret.length < 32 || !process.env.RESEND_API_KEY || !process.env.EMAIL_FROM || !process.env.SUPABASE_SERVICE_ROLE_KEY) return null;
   return { origin, secret };
 }
+function allowedOrigin(origin:string|null,configured:string|undefined) {
+  if(!origin||!configured)return false;
+  const eventOrigins=["https://mucosadinner.online","https://mucosa-dinner-2027.vercel.app"];
+  return origin===configured||(eventOrigins.includes(configured)&&eventOrigins.includes(origin));
+}
 function reply(request: NextRequest, body: unknown, status = 200) {
-  const origin = config()?.origin;
+  const origin = request.headers.get("origin");
   const headers: Record<string,string> = { "Cache-Control": "no-store", "Vary": "Origin", "X-Content-Type-Options": "nosniff" };
-  if (origin && request.headers.get("origin") === origin) {
+  if (origin && allowedOrigin(origin,config()?.origin)) {
     headers["Access-Control-Allow-Origin"] = origin;
     headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS";
     headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization";
@@ -28,7 +33,7 @@ function reply(request: NextRequest, body: unknown, status = 200) {
 }
 function allowed(request: NextRequest) {
   const cfg = config();
-  return cfg && request.headers.get("origin") === cfg.origin ? cfg : null;
+  return cfg && allowedOrigin(request.headers.get("origin"),cfg.origin) ? cfg : null;
 }
 export function OPTIONS(request: NextRequest) {
   return reply(request,{},allowed(request)?200:403);
